@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const mobileSuites = ["**/ar.spec.ts", "**/resume.spec.ts"];
+const mobileSuites = ["**/ar.spec.ts", "**/resume.spec.ts", "**/navigation.spec.ts"];
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,

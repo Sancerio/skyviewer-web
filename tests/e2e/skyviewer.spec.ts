@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { mock, openApp } from "./mocks";
 test("first visit explains access without requesting permissions on page load", async ({ page }, info) => {
   await openApp(page); await expect(page.getByRole("button", { name: "Start stargazing" })).toBeVisible();
@@ -45,4 +45,19 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
   await page.setViewportSize(viewport); await openApp(page); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Change", exact: true }).click(); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await info.attach(`picker-${viewport.width}`, { body: await page.screenshot(), contentType: "image/png" });
+});
+
+test("desktop wheel zoom and search stay available without hardware",async({page},info)=>{
+  await openApp(page);
+  await page.getByRole("button",{name:"Explore without camera"}).click();
+  await page.getByRole("button",{name:"Singapore",exact:true}).click();
+  await page.mouse.move(550,320);await page.mouse.wheel(0,-350);
+  await expect.poll(()=>page.locator(".ar-view").evaluate(el=>Number(el.getAttribute("data-zoom")))).toBeGreaterThan(1.5);
+  await page.getByRole("button",{name:"Search in camera AR"}).click();
+  const query=page.getByLabel("Search AR objects");
+  await query.fill("HIP 32349");await query.press("Enter");
+  await expect(page.locator(".ar-target strong")).toHaveText("Sirius");
+  await page.clock.runFor(500);
+  await info.attach("desktop-search-result",{body:await page.screenshot(),contentType:"image/png"});
+  expect(await mock(page,"order")).toEqual([]);
 });
