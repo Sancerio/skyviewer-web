@@ -1063,7 +1063,8 @@
   background: #121b2ada;
   box-shadow: 0 0 18px #ffc47126;
 }
-.ar-view[data-night="true"] {
+.ar-view[data-night="true"],
+body:has(.ar-view[data-night="true"]) .location-picker {
   filter: grayscale(1) brightness(0.78) sepia(1) saturate(8) hue-rotate(316deg);
 }
 .sheet-backdrop,
@@ -1109,5 +1110,368 @@
   }
   :root[data-keyboard] .ar-results {
     grid-column: 1/-1;
+  }
+}
+
+/* Keep the map available without hardware, even on very small screens. */
+.ar-header[hidden],
+.ar-map-mode[data-minimal="true"]::after {
+  display: none;
+}
+.show-controls,
+.map-compass {
+  position: absolute;
+  z-index: 3;
+  right: var(--right);
+  border: 1px solid var(--line);
+  background: var(--glass);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.show-controls {
+  top: var(--top);
+  min-height: 44px;
+}
+.map-compass {
+  top: calc(var(--top) + 54px);
+  flex-direction: column;
+  gap: 0;
+  color: var(--mint);
+  font-size: 10px;
+  font-weight: 600;
+}
+.map-compass svg {
+  width: 21px;
+  height: 21px;
+}
+.ar-map-mode .ar-status {
+  max-width: calc(100% - var(--left) - var(--right) - 52px);
+}
+.ar-zoom .expand-sky {
+  border-top: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+.ar-setup .desktop-camera-note {
+  text-align: center;
+  margin-inline: auto;
+  max-width: 32ch;
+}
+.ar-location button {
+  min-width: 54px;
+}
+.ar-view .object-information .look-for {
+  color: var(--mint);
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 16px;
+}
+.sky-facts summary,
+.place-manual summary {
+  cursor: pointer;
+  padding: 12px 0;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--mint);
+  font-weight: 600;
+}
+summary:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.density-options {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0;
+}
+.density-options button {
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--mint);
+  font-size: 13px;
+}
+.density-options button[aria-pressed="true"] {
+  background: var(--mint);
+  color: #06202a;
+}
+.ar-view .result-options {
+  justify-content: flex-start;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.ar-view .result-options button {
+  padding: 0 10px;
+}
+.ar-view .result-options button:last-child {
+  margin-left: auto;
+}
+.results-caption {
+  font-size: 12px;
+  color: var(--soft);
+  padding: 6px 0 10px;
+}
+.ar-results > button > span:first-child {
+  padding-left: 28px;
+  position: relative;
+}
+.ar-results > button > span:first-child svg {
+  position: absolute;
+  left: 1px;
+  top: 3px;
+  color: #a4c8fc;
+}
+.ar-results > button > span:first-child :is(.result-sun, .result-moon) {
+  color: #ffdb96;
+}
+.ar-results > button > span:first-child .result-planet {
+  color: var(--mint);
+}
+.ar-results .search-empty {
+  padding: 10px 0 20px;
+}
+.search-empty button {
+  color: var(--mint);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 0 20px;
+}
+.ar-results button:focus-visible {
+  outline-offset: -2px;
+}
+.location-picker .modal {
+  max-width: 100%;
+  padding: 20px;
+  overscroll-behavior: contain;
+}
+.location-picker .modal h2 {
+  font-weight: 700;
+  font-size: 21px;
+  padding-right: 38px;
+  margin: 0 0 8px;
+  line-height: 1.25;
+}
+.location-picker .modal > p {
+  margin: 6px 0 12px;
+  line-height: 1.45;
+}
+.location-picker .modal > .error-message {
+  color: #ffb2a2;
+  margin-top: 14px;
+}
+.location-picker .modal > .ar-small {
+  font-size: 12px;
+  margin: 0;
+}
+.place-field {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  border: 1px solid #455b72;
+  border-radius: 14px;
+  background: #071324;
+  margin-top: 14px;
+  color: #afc5d9;
+  padding: 0 12px;
+}
+.place-field:focus-within {
+  border-color: var(--mint);
+}
+.location-picker .place-field input {
+  background: transparent;
+  border: none;
+  outline: none;
+  min-width: 0;
+  font-size: 16px;
+  color: white;
+  flex: 1;
+  padding: 0;
+}
+.place-field input::placeholder {
+  color: #99abbe;
+}
+.place-field button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-right: -10px;
+}
+.location-picker .city-list {
+  margin: 12px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.location-picker .city-list button {
+  color: #e2eefa;
+}
+.city-list svg,
+.place-results svg {
+  flex-shrink: 0;
+  color: #a7c8cd;
+}
+.place-results {
+  overflow: auto;
+  max-height: min(36dvh, 290px);
+  overscroll-behavior: contain;
+}
+.place-results button {
+  display: flex;
+  text-align: left;
+  width: 100%;
+  align-items: center;
+  min-height: 50px;
+  padding: 10px 5px;
+  justify-content: space-between;
+  border-bottom: 1px solid #24364b;
+  font-size: 15px;
+  color: white;
+}
+.place-results button:hover {
+  background: #142a40;
+}
+.place-results small {
+  display: block;
+  font-size: 12px;
+  color: #bdcfe0;
+  margin-top: 3px;
+}
+.place-results p {
+  color: #adbfce;
+  line-height: 1.6;
+  font-size: 14px;
+}
+.place-manual {
+  border-top: 1px solid #23364a;
+}
+.place-manual[open] {
+  margin-bottom: 14px;
+}
+.place-manual .coordinate-fields {
+  margin-top: 0;
+  gap: 10px;
+}
+.place-manual .coordinate-fields label {
+  min-width: 0;
+  font-size: 13px;
+}
+.place-manual .coordinate-fields input {
+  color: #f2f7ff;
+}
+:root[data-keyboard] .location-picker {
+  padding: 4px 10px;
+}
+:root[data-keyboard] .location-picker .modal {
+  padding: 10px 14px;
+}
+:root[data-keyboard]
+  .location-picker
+  .modal:not(:has(.place-manual[open]))
+  > :is(h2, p, button.primary-button) {
+  display: none;
+}
+:root[data-keyboard] .place-field {
+  margin: 0 46px 0 0;
+}
+:root[data-keyboard] .place-results {
+  max-height: calc(var(--sheet-height) - 85px);
+}
+:root[data-keyboard] .results-caption {
+  padding: 3px 0 5px;
+}
+@media (max-width: 365px) {
+  .ar-view .result-options button {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .location-picker .modal {
+    padding: 16px;
+  }
+  .location-picker .city-list button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .location-picker .place-field input {
+    font-size: 16px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .ar-zoom .expand-sky {
+    position: absolute;
+    right: 52px;
+    top: 44px;
+    background: var(--glass);
+    border: 1px solid var(--line);
+  }
+  .map-compass {
+    top: var(--top);
+    right: calc(var(--right) + 160px);
+  }
+  .location-picker .modal {
+    padding: 14px 20px;
+  }
+  .location-picker .modal h2 {
+    font-size: 18px;
+  }
+  .location-picker .city-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .location-picker .place-results {
+    max-height: 155px;
+  }
+}
+
+/* In short landscape windows keep both ways into the sky above the fold. */
+@media (max-height: 520px) and (min-width: 530px) and (orientation: landscape) {
+  .ar-setup:not(:has(.startup-progress, .access-issue)) {
+    width: min(780px, calc(100% - var(--left) - var(--right)));
+    padding: 10px 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 22px;
+    align-items: center;
+    bottom: calc(50% - 25px);
+    transform: translate(-50%, 50%);
+  }
+  .ar-setup:not(:has(.startup-progress, .access-issue)) > * {
+    margin: 0;
+    grid-column: 1;
+  }
+  .ar-setup:not(:has(.startup-progress, .access-issue)) .eyebrow {
+    display: none;
+  }
+  .ar-setup:not(:has(.startup-progress, .access-issue)) h2 {
+    font-size: clamp(22px, 4.5vw, 30px);
+  }
+  .ar-setup:not(:has(.startup-progress, .access-issue)) .ar-location {
+    padding: 5px 10px;
+  }
+  .ar-setup:not(:has(.startup-progress, .access-issue)) > button,
+  .ar-setup:not(:has(.startup-progress, .access-issue))
+    > p:nth-last-child(-n + 2),
+  .ar-setup:not(:has(.startup-progress, .access-issue)) .desktop-camera-note {
+    grid-column: 2;
+  }
+  .ar-setup:not(:has(.startup-progress, .access-issue)) > .primary-button {
+    grid-row: 1;
+  }
+  .ar-setup:not(:has(.startup-progress, .access-issue)) > .secondary-button {
+    grid-row: 2;
+  }
+  .ar-setup:not(:has(.startup-progress, .access-issue)) > .access-help-button {
+    grid-row: 3;
+  }
+  .ar-setup:not(:has(.startup-progress, .access-issue))
+    > .ar-small:nth-last-child(2) {
+    grid-row: 4;
+  }
+  .ar-setup .ar-small {
+    font-size: 11px;
+  }
+  .ar-setup .desktop-camera-note {
+    display: none;
+  }
+  .startup-sky {
+    opacity: 0.35;
   }
 }

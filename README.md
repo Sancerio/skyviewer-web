@@ -3,14 +3,14 @@
 Point your phone at the sky to explore stars and planets through your camera.
 Free and open source. No install or account.
 
-**[Try SkyViewer →](https://sancerio.github.io/skyviewer-web/)**
+**[Try SkyViewer →](https://sancerio.github.io/skyviewer-web/)** · [Explore Rigel over Adelaide](https://sancerio.github.io/skyviewer-web/#adelaide)
 
 ## Is it for you?
 
 - **Explore** 5,044 catalog stars, the Sun, Moon and seven planets at the current time.
 - **Find objects** by name, constellation or HIP number. Filter to objects above the horizon, then follow the arrow or center the map.
 - **Point your phone** to use automatic location and compass alignment on supported devices.
-- **Browse by city** without camera, motion or GPS access. Pinch to zoom, drag to pan and tap a marker or label.
+- **Browse by city** without camera, motion or GPS access. Search over 7,000 places by city or country. Pinch to zoom, drag to pan and tap a marker or label.
 - **Plan ahead** with the map clock. Choose a date and time. For a target below the horizon, try the suggested preview. Times use your device’s time zone.
 
 AR needs a rear camera, motion sensors and HTTPS. Labels show calculated positions,
@@ -27,8 +27,8 @@ accuracy is not yet verified.** No satellites, deep-sky images or telescope cont
 
 ## Get started
 
-1. Tap **Start stargazing** and allow motion, location and camera access when asked. Alternatively, tap **Explore without camera** and choose a city or enter coordinates.
-2. Use **Find an object** or tap a name in the sky. Open **Information** for details. On desktop, pan with the arrow keys, zoom with the wheel or +/−, and press 0 to reset zoom.
+1. Tap **Start stargazing** on a phone to identify stars through the camera. For the interactive map, choose **Explore without camera**, then pick a city or enter coordinates. Desktop browsers put the map first.
+2. Use **Find an object** or tap a name in the sky. The compass resets your view to north. In **Sky display**, try City, Suburbs or Dark sky for different star densities. On desktop, use / to search, arrow keys to pan, the wheel or +/− to zoom, 0 to reset zoom and Home to face north.
 3. Tap **Map** to stop the camera and pan by hand. **Camera** always returns to the current time. Close the view to stop. Backgrounding or locking your phone also stops capture. Tap **Resume stargazing** to continue.
 
 Returning visitors see **Open camera**. iPhone Home Screen launches may still ask

@@ -11,6 +11,7 @@ test("manual locations remain optional and never trigger camera requests", async
 });
 test("validates manual coordinates before applying them", async ({ page }) => {
   await openApp(page); await page.getByRole("button", { name: "Change", exact: true }).click();
+  await page.getByText("Enter coordinates", {exact:true}).click();
   await page.locator("form").evaluate(el => el.setAttribute("novalidate", "")); await page.getByLabel("Latitude").fill("91"); await page.getByLabel("Longitude").fill("181");
   await page.getByRole("button", { name: "Update sky" }).click(); await expect(page.getByRole("alert")).toContainText("Enter latitude from −90 to 90");
   await page.getByLabel("Latitude").fill("-33.9"); await page.getByLabel("Longitude").fill("151.2"); await page.getByRole("button", { name: "Update sky" }).click();
@@ -53,8 +54,8 @@ test("desktop wheel zoom and search stay available without hardware",async({page
   await page.getByRole("button",{name:"Singapore",exact:true}).click();
   await page.mouse.move(550,320);await page.mouse.wheel(0,-350);
   await expect.poll(()=>page.locator(".ar-view").evaluate(el=>Number(el.getAttribute("data-zoom")))).toBeGreaterThan(1.5);
-  await page.getByRole("button",{name:"Search in camera AR"}).click();
-  const query=page.getByLabel("Search AR objects");
+  await page.getByRole("button",{name:"Find an object"}).click();
+  const query=page.getByLabel("Search sky objects");
   await query.fill("HIP 32349");await query.press("Enter");
   await expect(page.locator(".ar-target strong")).toHaveText("Sirius");
   await page.clock.runFor(500);

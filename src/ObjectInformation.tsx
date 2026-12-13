@@ -30,8 +30,32 @@ export default function ObjectInformation({
       : o.kind === "moon"
         ? "https://science.nasa.gov/moon/"
         : `https://science.nasa.gov/${o.name.toLowerCase()}/`;
+  const bearing = [
+    "north",
+    "northeast",
+    "east",
+    "southeast",
+    "south",
+    "southwest",
+    "west",
+    "northwest",
+  ][Math.round(o.azimuth / 45) % 8];
   return (
     <div className="object-information">
+      <p className="look-for">
+        {o.altitude < 0
+          ? "Below the horizon at this time."
+          : o.altitude > 80
+            ? "Almost directly overhead."
+            : "Look " +
+              (o.altitude < 15
+                ? "low in the "
+                : o.altitude > 55
+                  ? "high in the "
+                  : "toward the ") +
+              bearing +
+              "."}
+      </p>
       <p>
         {planetFacts[o.name] ||
           `${o.name} is a cataloged star${o.constellation ? ` in ${o.constellation}` : ""}. Its position here is calculated for your observing location and time.`}
@@ -54,54 +78,59 @@ export default function ObjectInformation({
           <dt>Visual magnitude</dt>
           <dd>{o.magnitude.toFixed(2)}</dd>
         </div>
-        <div>
-          <dt>Right ascension</dt>
-          <dd>{o.ra.toFixed(3)} h</dd>
-        </div>
-        <div>
-          <dt>Declination</dt>
-          <dd>{o.dec.toFixed(3)}°</dd>
-        </div>
-        {starId && (
-          <div>
-            <dt>Catalog identifier</dt>
-            <dd>HIP {starId}</dd>
-          </div>
-        )}
-        {o.distanceAu !== undefined && (
-          <div>
-            <dt>Distance from observer</dt>
-            <dd>
-              {o.kind === "moon"
-                ? `${Math.round(o.distanceAu * 149597870.7).toLocaleString()} km`
-                : `${o.distanceAu.toFixed(3)} AU`}
-            </dd>
-          </div>
-        )}
-        {o.colorIndex !== undefined && (
-          <div>
-            <dt>Color index (B−V)</dt>
-            <dd>{o.colorIndex.toFixed(3)}</dd>
-          </div>
-        )}
-        {starId && (
-          <div>
-            <dt>Stellar distance</dt>
-            <dd>Not bundled · see SIMBAD</dd>
-          </div>
-        )}
       </dl>
+      <details className="sky-facts">
+        <summary>More details</summary>
+        <dl>
+          <div>
+            <dt>Right ascension</dt>
+            <dd>{o.ra.toFixed(3)} h</dd>
+          </div>
+          <div>
+            <dt>Declination</dt>
+            <dd>{o.dec.toFixed(3)}°</dd>
+          </div>
+          {starId && (
+            <div>
+              <dt>Catalog identifier</dt>
+              <dd>HIP {starId}</dd>
+            </div>
+          )}
+          {o.distanceAu !== undefined && (
+            <div>
+              <dt>Distance from observer</dt>
+              <dd>
+                {o.kind === "moon"
+                  ? `${Math.round(o.distanceAu * 149597870.7).toLocaleString()} km`
+                  : `${o.distanceAu.toFixed(3)} AU`}
+              </dd>
+            </div>
+          )}
+          {o.colorIndex !== undefined && (
+            <div>
+              <dt>Color index (B−V)</dt>
+              <dd>{o.colorIndex.toFixed(3)}</dd>
+            </div>
+          )}
+          {starId && (
+            <div>
+              <dt>Stellar distance</dt>
+              <dd>Not bundled · see SIMBAD</dd>
+            </div>
+          )}
+        </dl>
+        {o.colorIndex !== undefined && (
+          <p className="info-footnote">
+            B−V compares blue and visual brightness; lower values generally
+            indicate a bluer star. Stellar distance and spectral type are
+            available via SIMBAD when cataloged.
+          </p>
+        )}
+      </details>
       <p className="info-footnote">
         Lower magnitudes mean brighter objects. Above the horizon does not
         guarantee visibility: daylight, clouds and light pollution still matter.
       </p>
-      {o.colorIndex !== undefined && (
-        <p className="info-footnote">
-          B−V compares blue and visual brightness; lower values generally
-          indicate a bluer star. Stellar distance and spectral type are
-          available via SIMBAD when cataloged.
-        </p>
-      )}
       <a href={href} target="_blank" rel="noreferrer">
         {starId ? "More in the SIMBAD star database" : "Learn more from NASA"} ↗
       </a>

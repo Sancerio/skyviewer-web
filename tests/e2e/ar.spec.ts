@@ -93,10 +93,10 @@ test("saving a place is opt-in, labelled, used without GPS, and removable", asyn
   await openApp(page, { permission: "granted" }); await ready(page);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("skyviewer-web.preferences.v1")!).savedPlace)).toBeNull();
   await page.getByRole("button", { name: "Sky display settings" }).click(); await page.getByRole("button", { name: "Save observing place", exact: true }).click();
-  await page.getByLabel("Faintest AR stars").fill("4"); await page.reload();
+  await page.getByLabel("Faintest stars").fill("4"); await page.reload();
   await expect(page.locator(".ar-location")).toContainText("Saved place, not live GPS"); await ready(page);
   expect(await mock(page, "locationRequests")).toBe(0);
-  await page.getByRole("button", { name: "Sky display settings" }).click(); await expect(page.getByLabel("Faintest AR stars")).toHaveValue("4");
+  await page.getByRole("button", { name: "Sky display settings" }).click(); await expect(page.getByLabel("Faintest stars")).toHaveValue("4");
   await page.getByRole("button", { name: "Forget saved place" }).click();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("skyviewer-web.preferences.v1")!).savedPlace)).toBeNull();
   await page.getByRole("button", { name: "Use current location" }).click();
@@ -154,7 +154,7 @@ for (const camera of ["denied", "front", "unknown"] as const) test(`${camera} ca
   if (camera !== "denied") expect(await mock(page, "trackStops")).toBe(1);
   await page.getByRole("button", { name: "Explore without camera", exact: true }).click(); await expect(page.locator(".ar-view")).toHaveAttribute("data-ready", "true");
   await expect(page.locator(".ar-accuracy")).toContainText("not camera-aligned"); const canvas = page.getByLabel("Sky map: drag or use arrow keys to explore");
-  await canvas.focus(); await canvas.press("ArrowRight"); await expect(page.locator(".ar-status span").first()).toHaveText("N 5° · altitude 35°");
+  await canvas.focus(); await canvas.press("Home"); await page.clock.runFor(500); await canvas.press("ArrowRight"); await expect(page.locator(".ar-status span").first()).toHaveText("N 5° · altitude 35°");
 });
 
 test("relative-only or invalid compass data is not treated as north", async ({ page }) => {

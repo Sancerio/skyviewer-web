@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { matchesObject, type SearchableSkyObject } from "./search";
+import {
+  matchesObject,
+  indexCatalog,
+  openingObject,
+  suggestName,
+  type SearchableSkyObject,
+} from "./search";
 
 const sirius: SearchableSkyObject = {
   id: "hip-32349",
@@ -60,4 +66,35 @@ describe("matchesObject", () => {
       ),
     ).toBe(false);
   });
+});
+
+const stars = [
+  { id: "sun", name: "Sun", kind: "sun", altitude: 38, magnitude: -26 },
+  { id: "moon", name: "Moon", kind: "moon", altitude: -3, magnitude: -8 },
+  { id: "venus", name: "Venus", kind: "planet", altitude: 1, magnitude: -3 },
+  { ...sirius, kind: "star", altitude: 53, magnitude: -1.46 },
+  { id: "hip-99", name: "HIP 99", kind: "star", altitude: 72, magnitude: 5.1 },
+];
+it("opens on a bright object already above the horizon without aiming at the Sun", () => {
+  expect(openingObject(stars, 4)?.name).toBe("Sirius");
+  expect(
+    openingObject(
+      stars.filter((o) => o.name !== "Sirius"),
+      2,
+    ),
+  ).toBeUndefined();
+});
+it("suggests only a nearby name for a typo and never rewrites a catalog number", () => {
+  const index = indexCatalog(stars);
+  for (const query of [
+    "Siriuss",
+    "siruis",
+    "Siriius",
+    "sirus",
+    "Siriusx",
+    "Surius",
+  ])
+    expect(suggestName(stars, index, query)).toBe("Sirius");
+  for (const query of ["HIP 98", "Mo", "Sizaus", "Orion"])
+    expect(suggestName(stars, index, query)).toBeUndefined();
 });

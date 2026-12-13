@@ -1,19 +1,12 @@
 import { ArrowUp, Crosshair, X, Clock3 } from "lucide-react";
-import { useMemo } from "react";
-import {
-  direction,
-  nextAboveHorizon,
-  type SkyObject,
-  type Location,
-} from "./sky";
+import { direction, type SkyObject } from "./sky";
 import type { targetDirection } from "./chart";
 import { wrap180 } from "./compass";
 import { previewFormat } from "./SkyTime";
 
 export default function TargetCard({
   object,
-  place,
-  date,
+  later,
   guide,
   heading,
   inView,
@@ -24,8 +17,7 @@ export default function TargetCard({
   onPreview,
 }: {
   object: SkyObject;
-  place: Location;
-  date: Date;
+  later: Date | null;
   guide: ReturnType<typeof targetDirection> | null;
   heading: number;
   inView: boolean;
@@ -36,10 +28,6 @@ export default function TargetCard({
   onPreview: (date: Date) => void;
 }) {
   const below = object.altitude < 0;
-  const later = useMemo(
-    () => (below ? nextAboveHorizon(object, date, place) : null),
-    [object, date, place, below],
-  );
   const { distance, angle } = guide ?? { distance: 0, angle: 0 };
   const turn = wrap180(object.azimuth - heading);
 
@@ -66,11 +54,7 @@ export default function TargetCard({
             alt
           </small>
         </span>
-        <button
-          className="ar-icon"
-          aria-label="Clear AR target"
-          onClick={onClear}
-        >
+        <button className="ar-icon" aria-label="Clear target" onClick={onClear}>
           <X size={19} />
         </button>
       </div>

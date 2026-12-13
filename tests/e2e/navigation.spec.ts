@@ -16,8 +16,8 @@ async function enterMap(page: Page) {
   expect(await mock(page, "order")).toEqual([]);
 }
 async function find(page: Page, name: string) {
-  await button(page, "Search in camera AR").click();
-  const field = page.getByLabel("Search AR objects");
+  await button(page, "Find an object").click();
+  const field = page.getByLabel("Search sky objects");
   await expect(field).toBeFocused();
   await field.fill(name);
   await page.locator(".ar-results button").first().click();
@@ -39,6 +39,8 @@ test("camera-free setup, drag, zoom, reset, and keyboard pan use no hardware", a
   await canvas.press("0");
   expect(await zoom(page)).toBe(1);
   const stage = page.locator(".ar-status span").first();
+  await button(page, "Face north and reset zoom").click();
+  await page.clock.runFor(500);
   await canvas.press("ArrowLeft");
   await expect(stage).toContainText("355°");
   const box = (await canvas.boundingBox())!;
@@ -194,7 +196,7 @@ test("search centers a faint target, taps the label, recenters and clears", asyn
 }, info) => {
   await enterMap(page);
   await button(page, "Sky display settings").click();
-  await page.getByLabel("Faintest AR stars").fill("0");
+  await page.getByLabel("Faintest stars").fill("0");
   await button(page, "Close display settings").click();
   await find(page, "HIP");
   await expect(page.locator(".ar-bottom")).toContainText("is in your view");
@@ -202,7 +204,7 @@ test("search centers a faint target, taps the label, recenters and clears", asyn
   const box = (await page.locator(".ar-canvas").boundingBox())!;
   await page.touchscreen.tap(box.width / 2 + 39, box.height / 2 - 10);
   await expect(page.locator(".ar-sheet-title h2")).toHaveText(name);
-  await button(page, "Close AR information").click();
+  await button(page, "Close object information").click();
   const canvas = page.locator(".ar-canvas");
   const centered = await page.locator(".ar-status span").first().innerText();
   await canvas.press("ArrowRight");
@@ -213,7 +215,7 @@ test("search centers a faint target, taps the label, recenters and clears", asyn
     body: await page.screenshot(),
     contentType: "image/png",
   });
-  await button(page, "Clear AR target").click();
+  await button(page, "Clear target").click();
   await expect(page.locator(".ar-target")).toHaveCount(0);
 });
 
@@ -221,7 +223,7 @@ test("below-horizon target offers a real sky preview, then returns to live time"
   page,
 }) => {
   await enterMap(page);
-  await button(page, "Search in camera AR").click();
+  await button(page, "Find an object").click();
   await button(page, "Above horizon").click();
   await expect(
     page.locator(".ar-results button").filter({ hasText: "Below horizon" }),
@@ -360,8 +362,8 @@ test("the search field and first result stay in the visual viewport with a keybo
   page,
 }) => {
   await enterMap(page);
-  await button(page, "Search in camera AR").click();
-  await page.getByLabel("Search AR objects").fill("Sirius");
+  await button(page, "Find an object").click();
+  await page.getByLabel("Search sky objects").fill("Sirius");
   await page.evaluate(() => {
     const viewport = window.visualViewport!;
     Object.defineProperties(viewport, {
@@ -383,12 +385,12 @@ test("a lone marker at the dock edge cannot toggle nearby results on every frame
   await page.emulateMedia({ reducedMotion: "reduce" });
   await enterMap(page);
   await button(page, "Sky display settings").click();
-  await page.getByLabel("Faintest AR stars").fill("0");
+  await page.getByLabel("Faintest stars").fill("0");
   await button(page, "Close display settings").click();
   await find(page, "Moon");
   for (let click = 0; click < 4; click++) await button(page, "Zoom in").click();
   expect(await zoom(page)).toBe(8);
-  await button(page, "Clear AR target").click();
+  await button(page, "Clear target").click();
   const row = page.locator(".ar-nearby");
   await expect(row.locator("button")).toHaveCount(1);
   await expect(row).toContainText("Moon");
@@ -411,4 +413,170 @@ test("a lone marker at the dock edge cannot toggle nearby results on every frame
     expect((await dock.boundingBox())!.y).toBeCloseTo(top, 1);
     expect(await row.locator("button").count()).toBe(0);
   }
+});
+
+test("country search works over a small keyboard, Enter selects Muscat without a location prompt", async ({
+  page,
+}) => {
+  await openApp(page, { permission: "granted" });
+  await button(page, "Explore without camera").click();
+  const field = page.getByLabel("Search cities and countries");
+  await field.fill("Oman");
+  const first = page.locator(".place-results button").first();
+  await expect(first).toContainText("Muscat");
+  await page.evaluate(() => {
+    const vp = window.visualViewport!;
+    Object.defineProperties(vp, {
+      height: { configurable: true, value: 261 },
+      offsetTop: { configurable: true, value: 25 },
+    });
+    vp.dispatchEvent(new Event("resize"));
+  });
+  await page.clock.runFor(40);
+  for (const el of [field, first]) {
+    const box = (await el.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(25);
+    expect(box.y + box.height).toBeLessThanOrEqual(286);
+  }
+  await field.press("Enter");
+  await expect(page.locator(".ar-status")).toContainText("Muscat");
+  expect(await mock(page, "order")).toEqual([]);
+});
+
+test("the Adelaide article opens on Rigel, then gives back the saved place", async ({
+  page,
+}) => {
+  await enterMap(page);
+  await button(page, "Sky display settings").click();
+  await button(page, "Save observing place").click();
+  const before = await page.evaluate(() =>
+    localStorage.getItem("skyviewer-web.preferences.v1"),
+  );
+  await page.goto("about:blank");
+  await page.goto("/#adelaide");
+  await expect(page.locator(".ar-view")).toHaveAttribute(
+    "data-preview",
+    "true",
+  );
+  await expect(page.locator(".ar-target")).toContainText("Rigel");
+  await expect(page.locator(".ar-bottom")).toContainText(
+    "Rigel is in your view",
+  );
+  await expect(page.locator(".ar-status")).toContainText("Adelaide");
+  await expect(page.locator(".ar-status")).toContainText("68°");
+  await button(page, "Sky display settings").click();
+  await button(page, "Suburbs").click();
+  await button(page, "Close display settings").click();
+  await button(page, "Your sky").click();
+  await expect(page.locator(".ar-location")).toContainText("Singapore");
+  expect(await page.evaluate(() => location.hash)).toBe("");
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("skyviewer-web.preferences.v1"),
+    ),
+  ).toBe(before);
+  expect(await mock(page, "order")).toEqual([]);
+});
+
+test("correct a misspelling and recover a star hidden by the planet filter", async ({
+  page,
+}) => {
+  await enterMap(page);
+  await button(page, "Find an object").click();
+  const field = page.getByLabel("Search sky objects");
+  await field.fill("Siruis");
+  await button(page, "Did you mean Sirius?").click();
+  await expect(field).toHaveValue("Sirius");
+  await button(page, "Planets").click();
+  await button(page, "Clear filters").click();
+  await field.press("ArrowDown");
+  await expect(page.locator(".ar-results button").first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".ar-target strong")).toHaveText("Sirius");
+  expect(await mock(page, "order")).toEqual([]);
+});
+
+test("hide controls, keep zoom, restore and adjust star density", async ({
+  page,
+}) => {
+  await enterMap(page);
+  const view = page.locator(".ar-view");
+  await button(page, "Zoom in").click();
+  await button(page, "Hide controls").click();
+  await expect(button(page, "Find an object")).toBeHidden();
+  await expect(button(page, "Close sky map")).toBeHidden();
+  await button(page, "Show controls").click();
+  expect(await zoom(page)).toBe(1.5);
+  const count = Number(await view.getAttribute("data-rendered-objects"));
+  await button(page, "Sky display settings").click();
+  await button(page, "City").click();
+  await expect(page.getByLabel("Faintest stars")).toHaveValue("2");
+  await button(page, "Close display settings").click();
+  expect(Number(await view.getAttribute("data-rendered-objects"))).toBeLessThan(
+    count,
+  );
+  await page.keyboard.press("/");
+  await expect(page.getByLabel("Search sky objects")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(button(page, "Find an object")).toBeFocused();
+  expect(await mock(page, "order")).toEqual([]);
+});
+
+test("a short landscape launch keeps both observing modes immediately accessible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await openApp(page);
+  for (const label of ["Start stargazing", "Explore without camera"]) {
+    const el = button(page, label);
+    await expect(el).toBeInViewport({ ratio: 0.99 });
+    expect(
+      await el.evaluate((button) => {
+        const b = button.getBoundingClientRect();
+        return button.contains(
+          document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2),
+        );
+      }),
+    ).toBe(true);
+  }
+});
+
+test("information previews a hidden object directly and returns to the present", async ({
+  page,
+}) => {
+  await enterMap(page);
+  await button(page, "Find an object").click();
+  await page
+    .locator(".ar-results button")
+    .filter({ hasText: "Below horizon" })
+    .first()
+    .click();
+  await button(page, "Information ↗").click();
+  const sheet = page.locator(".sheet-information");
+  await expect(sheet).toContainText("Below the horizon at this time");
+  await sheet.getByRole("button", { name: /^Preview / }).click();
+  await page.clock.runFor(500);
+  await expect(page.locator(".ar-view")).toHaveAttribute(
+    "data-preview",
+    "true",
+  );
+  await expect(page.locator(".ar-bottom")).toContainText("is in your view");
+  await button(page, "Return to now").click();
+  await expect(page.locator(".ar-bottom")).toContainText("below your horizon");
+  expect(await mock(page, "order")).toEqual([]);
+});
+test("a failed city list download still offers presets and manual coordinates", async ({
+  page,
+}) => {
+  await page.route("**/assets/places-*.js", (route) => route.abort());
+  await openApp(page);
+  await button(page, "Explore without camera").click();
+  await page.getByLabel("Search cities and countries").fill("Tokyo");
+  await expect(page.getByRole("status")).toContainText(
+    "City search couldn’t load",
+  );
+  await button(page, "Clear place search").click();
+  await button(page, "Tokyo").click();
+  await expect(page.locator(".ar-status")).toContainText("Tokyo");
+  expect(await mock(page, "order")).toEqual([]);
 });

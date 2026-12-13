@@ -34,3 +34,7 @@ To refresh: run `npm run dev`, capture these steps in a managed browser at the s
 viewport, allow sheets to settle before capture, and encode with FFmpeg. Update
 the README caption and provenance when the demonstrated flow changes. Images in
 `docs/screenshots` belong to an older interface and are not used in this preview.
+
+## Guided map and place search
+
+The December 13, 2026 update adds screenshots from a local production build, using headless Chromium at 390 × 844, 844 × 390 and 1280 × 800 CSS pixels. No hardware permissions were used. [City search](sky-390-oman.jpg) and [highlights](sky-390-browse.jpg) use a fixed December 13 clock at 20:00 Singapore time. The [phone](sky-390-example.jpg) and [desktop](sky-1280-example.jpg) Rigel views use the public Adelaide example. The device clock displays 19:30 in Singapore, the same instant as 22:00 in Adelaide. [Landscape startup](sky-844-start.jpg) shows both entry points.
