@@ -140,13 +140,15 @@ export default function Startup({
         <Camera size={19} />
         {starting
           ? phaseText[session.phase]
-          : issue
-            ? issues[issue].action
-            : paused
-              ? "Resume stargazing"
-              : returning
-                ? "Open camera"
-                : "Start stargazing"}
+          : issue?.startsWith("location-")
+            ? "Try location and open camera"
+            : issue
+              ? issues[issue].action
+              : paused
+                ? "Resume stargazing"
+                : returning
+                  ? "Open camera"
+                  : "Start stargazing"}
       </button>
       {starting ? (
         <button className="secondary-button" onClick={onStop}>

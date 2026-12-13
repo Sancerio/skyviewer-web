@@ -25,6 +25,11 @@ export function useObserver() {
     window.addEventListener("pagehide", cancel); document.addEventListener("visibilitychange", hide);
     return () => { cancel(); window.removeEventListener("pagehide", cancel); document.removeEventListener("visibilitychange", hide); };
   }, [cancel]);
+  const dismissPicker = useCallback(() => {
+    cancel();
+    setIssue(null);
+    setStatus(current.current.location ? "ready" : "idle");
+  }, [cancel]);
   const choose = useCallback((value: Location) => {
     if (!validPlace(value)) return;
     cancel(); current.current = { location: value, source: "manual", fixAt: null };
@@ -92,6 +97,6 @@ export function useObserver() {
     return true;
   }, [cancel]);
   return { location, status, source, issue, error: issue ? issueText(issue) : "", accuracy, fixAt,
-    request, ensure, choose, cancel, savedPlace, remember, forgetPlace };
+    request, ensure, choose, cancel, dismissPicker, savedPlace, remember, forgetPlace };
 }
 export type ObserverState = ReturnType<typeof useObserver>;

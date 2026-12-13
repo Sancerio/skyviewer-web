@@ -52,6 +52,65 @@ test("camera-free setup, drag, zoom, reset, and keyboard pan use no hardware", a
   expect(await mock(page, "order")).toEqual([]);
 });
 
+for (const action of ["Map", "Explore without camera"]) {
+  test(`${action} stops the camera before asking for a missing location`, async ({
+    page,
+  }) => {
+    await openApp(page, { permission: "granted" });
+    await ready(page);
+    await button(page, "Sky display settings").click();
+    await mock(page, "locationMode = 'denied'");
+    await button(page, "Use current location").click();
+    await expect(page.getByRole("alert")).toContainText(
+      "Location access is off",
+    );
+    await button(page, "Close display settings").click();
+    await button(page, action).click();
+    await expect(
+      page.getByRole("dialog", { name: "Where are you looking up?" }),
+    ).toBeVisible();
+    expect(await mock(page, "trackStops")).toBe(1);
+    if (action === "Map") {
+      await button(page, "Close dialog").click();
+      await expect(button(page, "Open camera")).toBeVisible();
+      await expect(page.getByRole("alert")).toHaveCount(0);
+    } else {
+      await button(page, "Singapore").click();
+      await expect(button(page, "Close sky map")).toBeVisible();
+      await expect(page.locator(".ar-view")).toHaveAttribute(
+        "data-ready",
+        "true",
+      );
+    }
+    expect(await mock(page, "trackStops")).toBe(1);
+    expect(await mock(page, "cameraRequests")).toBe(1);
+    expect(await mock(page, "permissionCalls")).toEqual([true]);
+  });
+}
+
+test("cancelling a map GPS timeout never offers a location retry that opens the camera", async ({
+  page,
+}) => {
+  await openApp(page, { permission: "granted", location: "timeout" });
+  await button(page, "Explore without camera").click();
+  await button(page, "Use my location").click();
+  await expect(page.getByRole("alert")).toContainText(
+    "taking longer than usual",
+  );
+  await button(page, "Close dialog").click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(button(page, "Try location again")).toHaveCount(0);
+  await expect(button(page, "Start stargazing")).toBeVisible();
+  await mock(page, "locationMode = 'success'");
+  await button(page, "Explore without camera").click();
+  await button(page, "Use my location").click();
+  await expect(button(page, "Close sky map")).toBeVisible();
+  await expect(page.locator(".ar-view")).toHaveAttribute("data-ready", "true");
+  expect(await mock(page, "order")).toEqual(["location", "location"]);
+  expect(await mock(page, "cameraRequests")).toBe(0);
+  expect(await mock(page, "permissionCalls")).toEqual([]);
+});
+
 test("a pinch can continue as a one-finger pan without selecting a star", async ({
   page,
   browserName,

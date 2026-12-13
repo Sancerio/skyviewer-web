@@ -29,14 +29,17 @@ export default function App() {
     else returnFocus.current?.focus();
   }, [modal]);
   function closeModal() {
-    observer.cancel();
+    afterChoice.current = undefined;
+    observer.dismissPicker();
     setModal(false);
     setFormError("");
   }
   function finishChoice() {
     setModal(false);
     setFormError("");
-    afterChoice.current?.();
+    const next = afterChoice.current;
+    afterChoice.current = undefined;
+    next?.();
   }
   function choose(location: Location) {
     observer.choose(location);

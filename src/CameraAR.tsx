@@ -295,14 +295,15 @@ export default function CameraAR({
     start();
   }
   function browse() {
+    // Release capture on the switch itself, even if the place picker is cancelled.
+    session.stop();
+    setCorrection(0);
+    setPanel(null);
     const enter = () => {
       if (!mapMode)
         nav.aim(ready ? heading : 0, ready ? elevation : 35, 1, false);
       focusTarget.current = !!selected;
-      session.stop();
-      setCorrection(0);
       setMapMode(true);
-      setPanel(null);
       setNow(new Date());
     };
     if (!location) onChangeLocation(enter);
