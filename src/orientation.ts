@@ -93,25 +93,43 @@ export function projectAR(
   }
   validateAttitude(attitude);
 
-  const alt = altitude * DEG_TO_RAD;
-  const az = azimuth * DEG_TO_RAD;
-  const cosAlt = Math.cos(alt);
-  const sky: Vector3 = [
-    cosAlt * Math.sin(az),
-    cosAlt * Math.cos(az),
-    Math.sin(alt),
-  ];
-  const cameraX = dot(sky, attitude.right);
-  const cameraY = dot(sky, attitude.up);
-  const cameraZ = dot(sky, attitude.forward);
-  const divisor = cameraZ > NEAR_PLANE ? cameraZ : NEAR_PLANE;
-  const focalPixels = width / 2 / Math.tan((horizontalFov * DEG_TO_RAD) / 2);
-  const x = width / 2 + (cameraX / divisor) * focalPixels;
-  const y = height / 2 - (cameraY / divisor) * focalPixels;
-  const visible =
-    cameraZ > NEAR_PLANE && x >= 0 && x <= width && y >= 0 && y <= height;
+  return createProjector(
+    attitude,
+    horizontalFov,
+    width,
+    height,
+  )(skyVector(altitude, azimuth));
+}
 
-  return { x, y, visible };
+export function skyVector(altitude: number, azimuth: number): Vector3 {
+  const alt = altitude * DEG_TO_RAD,
+    az = azimuth * DEG_TO_RAD;
+  const cosAlt = Math.cos(alt);
+  return [cosAlt * Math.sin(az), cosAlt * Math.cos(az), Math.sin(alt)];
+}
+
+// Frame parameters stay constant across all stars. The interactive renderer
+// prepares sky vectors on clock/location changes, not on every touch event.
+export function createProjector(
+  attitude: Attitude,
+  horizontalFov: number,
+  width: number,
+  height: number,
+) {
+  const focal = width / 2 / Math.tan((horizontalFov * DEG_TO_RAD) / 2);
+  return (vector: Vector3) => {
+    const z = dot(vector, attitude.forward),
+      inFront = z > NEAR_PLANE;
+    const scale = focal / Math.max(z, NEAR_PLANE);
+    const x = width / 2 + dot(vector, attitude.right) * scale;
+    const y = height / 2 - dot(vector, attitude.up) * scale;
+    return {
+      x,
+      y,
+      inFront,
+      visible: inFront && x >= 0 && x <= width && y >= 0 && y <= height,
+    };
+  };
 }
 
 /**

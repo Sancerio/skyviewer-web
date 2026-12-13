@@ -1,0 +1,355 @@
+import { expect, test } from "./fixtures";
+import type { Page } from "@playwright/test";
+import { mock, openApp, ready } from "./mocks";
+
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+const zoom = (page: Page) =>
+  page
+    .locator(".ar-view")
+    .evaluate((el) => Number(el.getAttribute("data-zoom")));
+async function enterMap(page: Page) {
+  await openApp(page);
+  await button(page, "Explore without camera").click();
+  await button(page, "Singapore").click();
+  await expect(page.locator(".ar-view")).toHaveAttribute("data-ready", "true");
+  expect(await mock(page, "order")).toEqual([]);
+}
+async function find(page: Page, name: string) {
+  await button(page, "Search in camera AR").click();
+  const field = page.getByLabel("Search AR objects");
+  await expect(field).toBeFocused();
+  await field.fill(name);
+  await page.locator(".ar-results button").first().click();
+  await page.clock.runFor(500);
+}
+test("camera-free setup, drag, zoom, reset, and keyboard pan use no hardware", async ({
+  page,
+}, info) => {
+  await enterMap(page);
+  await info.attach("map", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  const canvas = page.locator(".ar-canvas");
+  await button(page, "Zoom in").click();
+  expect(await zoom(page)).toBeCloseTo(1.5);
+  await canvas.press("+");
+  expect(await zoom(page)).toBeCloseTo(2.25);
+  await canvas.press("0");
+  expect(await zoom(page)).toBe(1);
+  const stage = page.locator(".ar-status span").first();
+  await canvas.press("ArrowLeft");
+  await expect(stage).toContainText("355°");
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.width / 2, box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.width / 2 - 90, box.height / 2 + 25, { steps: 8 });
+  await page.mouse.up();
+  await page.clock.runFor(850);
+  await expect(stage).not.toContainText("355°");
+  await expect(page.locator(".ar-sheet")).toHaveCount(0);
+  expect(await mock(page, "order")).toEqual([]);
+});
+
+test("a pinch can continue as a one-finger pan without selecting a star", async ({
+  page,
+  browserName,
+}) => {
+  await enterMap(page);
+  if (browserName === "webkit") {
+    // WebKit's Playwright transport can tap but cannot inject native pinches.
+    // Exercise the same React handlers with two synthetic PointerEvent IDs.
+    // Synthetic contacts aren't registered with the browser capture service.
+    const canvas = page.locator(".ar-canvas");
+    await canvas.evaluate((el) => {
+      el.setPointerCapture = () => {};
+    });
+    const sendPointer = (type: string, pointerId: number, clientX: number) =>
+      canvas.dispatchEvent(type, {
+        pointerId,
+        pointerType: "touch",
+        clientX,
+        clientY: 380,
+        bubbles: true,
+        button: 0,
+      });
+    await sendPointer("pointerdown", 1, 150);
+    await sendPointer("pointerdown", 2, 230);
+    await sendPointer("pointermove", 1, 80);
+    await sendPointer("pointermove", 2, 300);
+    await expect.poll(() => zoom(page)).toBeCloseTo(2.75, 1);
+    await sendPointer("pointerup", 2, 300);
+    const stage = page.locator(".ar-status span").first();
+    const before = await stage.innerText();
+    await sendPointer("pointermove", 1, 130);
+    await sendPointer("pointerup", 1, 130);
+    await expect(stage).not.toHaveText(before);
+    expect(await zoom(page)).toBeCloseTo(2.75, 1);
+    await expect(page.locator(".ar-sheet")).toHaveCount(0);
+    await sendPointer("pointerdown", 1, 140);
+    await sendPointer("pointerdown", 2, 240);
+    await sendPointer("pointercancel", 2, 240);
+    await button(page, "Reset zoom").click();
+    expect(await zoom(page)).toBe(1);
+    return;
+  }
+  const client = await page.context().newCDPSession(page);
+  const send = (
+    type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel",
+    xs: number[],
+  ) =>
+    client.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: xs.map((x, id) => ({ x, id, y: 380 })),
+    });
+  try {
+    await send("touchStart", [150, 230]);
+    await send("touchMove", [110, 270]);
+    await send("touchMove", [80, 300]);
+    await expect.poll(() => zoom(page)).toBeCloseTo(2.75, 1);
+    // CDP touchEnd lists released contacts. Leave the first finger down.
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [{ x: 300, id: 1, y: 380 }],
+    });
+    const before = await page.locator(".ar-status span").first().innerText();
+    await send("touchMove", [130]);
+    await send("touchEnd", []);
+    await expect(page.locator(".ar-status span").first()).not.toHaveText(
+      before,
+    );
+    expect(await zoom(page)).toBeCloseTo(2.75, 1);
+    await expect(page.locator(".ar-sheet")).toHaveCount(0);
+    await send("touchStart", [140, 240]);
+    await send("touchCancel", []);
+    await button(page, "Reset zoom").click();
+    expect(await zoom(page)).toBe(1);
+  } finally {
+    await client.detach();
+  }
+});
+
+test("search centers a faint target, taps the label, recenters and clears", async ({
+  page,
+}, info) => {
+  await enterMap(page);
+  await button(page, "Sky display settings").click();
+  await page.getByLabel("Faintest AR stars").fill("0");
+  await button(page, "Close display settings").click();
+  await find(page, "HIP");
+  await expect(page.locator(".ar-bottom")).toContainText("is in your view");
+  const name = await page.locator(".ar-target strong").innerText();
+  const box = (await page.locator(".ar-canvas").boundingBox())!;
+  await page.touchscreen.tap(box.width / 2 + 39, box.height / 2 - 10);
+  await expect(page.locator(".ar-sheet-title h2")).toHaveText(name);
+  await button(page, "Close AR information").click();
+  const canvas = page.locator(".ar-canvas");
+  const centered = await page.locator(".ar-status span").first().innerText();
+  await canvas.press("ArrowRight");
+  await button(page, "Center").click();
+  await page.clock.runFor(500);
+  await expect(page.locator(".ar-status span").first()).toHaveText(centered);
+  await info.attach("centered", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await button(page, "Clear AR target").click();
+  await expect(page.locator(".ar-target")).toHaveCount(0);
+});
+
+test("below-horizon target offers a real sky preview, then returns to live time", async ({
+  page,
+}) => {
+  await enterMap(page);
+  await button(page, "Search in camera AR").click();
+  await button(page, "Above horizon").click();
+  await expect(
+    page.locator(".ar-results button").filter({ hasText: "Below horizon" }),
+  ).toHaveCount(0);
+  await button(page, "Above horizon").click();
+  await page
+    .locator(".ar-results button")
+    .filter({ hasText: "Below horizon" })
+    .first()
+    .click();
+  await expect(page.locator(".ar-bottom")).toContainText("below your horizon");
+  await page.getByRole("button", { name: /Preview / }).click();
+  await page.clock.runFor(500);
+  await expect(page.locator(".ar-view")).toHaveAttribute(
+    "data-preview",
+    "true",
+  );
+  await expect(page.locator(".ar-bottom")).toContainText("in your view");
+  await button(page, "Return to now").click();
+  await expect(page.locator(".ar-bottom")).toContainText("below your horizon");
+  await button(page, "Observing time").click();
+  await page.getByLabel("Observing date and time").fill("2026-12-12T09:45");
+  await button(page, "Preview sky").click();
+  await expect(page.locator(".ar-view")).toHaveAttribute(
+    "data-preview",
+    "true",
+  );
+  await button(page, "Camera").click();
+  await expect(page.locator(".ar-view")).toHaveAttribute(
+    "data-preview",
+    "false",
+  );
+  await expect(page.locator(".ar-header small")).toHaveText("LIVE");
+  expect(await mock(page, "order")).toEqual(["camera"]);
+});
+
+test("camera digital zoom, heading reset and switching to map keep one stream", async ({
+  page,
+}) => {
+  await openApp(page);
+  await ready(page);
+  const status = page.locator(".ar-status span").first();
+  const before = await status.innerText();
+  await button(page, "Zoom in").click();
+  await expect(page.locator("video")).toHaveCSS(
+    "transform",
+    "matrix(1.5, 0, 0, 1.5, 0, 0)",
+  );
+  await button(page, "Sky display settings").click();
+  await page.getByLabel("Heading adjustment").fill("10");
+  await expect(status).not.toHaveText(before);
+  await button(page, "Reset heading").click();
+  await expect(status).toHaveText(before);
+  await button(page, "Close display settings").click();
+  await button(page, "Map").click();
+  expect(await mock(page, "trackStops")).toBe(1);
+  expect(await mock(page, "cameraRequests")).toBe(1);
+  await expect(status).toHaveText(before);
+});
+
+test("a stalled preview clears overlays and resumes without reopening the camera", async ({
+  page,
+}) => {
+  await openApp(page);
+  await ready(page);
+  await page.locator("video").dispatchEvent("waiting");
+  await expect(page.locator(".ar-view")).toHaveAttribute("data-ready", "false");
+  await page.clock.runFor(8200);
+  await button(page, "Resume preview").click();
+  await expect(page.locator(".ar-view")).toHaveAttribute("data-ready", "true");
+  expect(await mock(page, "cameraRequests")).toBe(1);
+});
+
+test("controls stay tappable in portrait and short landscape", async ({
+  page,
+}, info) => {
+  await enterMap(page);
+  await find(page, "Moon");
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.clock.runFor(120);
+    const blocked = await page
+      .locator(".ar-view button:visible:not([disabled])")
+      .evaluateAll((buttons) =>
+        buttons
+          .filter((b) => {
+            const { x, y, width, height } = b.getBoundingClientRect();
+            return (
+              !b.contains(
+                document.elementFromPoint(x + width / 2, y + height / 2),
+              ) ||
+              x < 0 ||
+              x + width > innerWidth + 1 ||
+              y < 0 ||
+              y + height > innerHeight + 1
+            );
+          })
+          .map((b) => b.getAttribute("aria-label") || b.textContent),
+      );
+    expect(blocked, width + "x" + height).toEqual([]);
+    await info.attach("moon-" + width, {
+      body: await page.screenshot(),
+      contentType: "image/png",
+    });
+  }
+});
+
+test("offscreen guidance and sky display options respond to the selected direction", async ({
+  page,
+}) => {
+  await enterMap(page);
+  await find(page, "Moon");
+  const canvas = page.locator(".ar-canvas");
+  for (let i = 0; i < 24; i++) await canvas.press("ArrowRight");
+  await expect(page.locator(".direction-cue")).toBeVisible();
+  await button(page, "Center").click();
+  await page.clock.runFor(500);
+  await expect(page.locator(".direction-cue")).toHaveCount(0);
+  await button(page, "Sky display settings").click();
+  await page.getByLabel("Red night mode").check();
+  await page.getByLabel("Object names").uncheck();
+  await page.getByLabel("Constellation lines").uncheck();
+  await button(page, "Close display settings").click();
+  await expect(page.locator(".ar-view")).toHaveAttribute("data-night", "true");
+  await expect(page.locator(".ar-bottom")).toContainText(
+    "Moon is in your view",
+  );
+});
+
+test("the search field and first result stay in the visual viewport with a keyboard", async ({
+  page,
+}) => {
+  await enterMap(page);
+  await button(page, "Search in camera AR").click();
+  await page.getByLabel("Search AR objects").fill("Sirius");
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Object.defineProperties(viewport, {
+      height: { configurable: true, value: 332 },
+      offsetTop: { configurable: true, value: 40 },
+    });
+    viewport.dispatchEvent(new Event("resize"));
+  });
+  for (const selector of [".ar-search", ".ar-results button"]) {
+    const bounds = (await page.locator(selector).first().boundingBox())!;
+    expect(bounds.y).toBeGreaterThanOrEqual(40);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(372);
+  }
+});
+
+test("a lone marker at the dock edge cannot toggle nearby results on every frame", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await enterMap(page);
+  await button(page, "Sky display settings").click();
+  await page.getByLabel("Faintest AR stars").fill("0");
+  await button(page, "Close display settings").click();
+  await find(page, "Moon");
+  for (let click = 0; click < 4; click++) await button(page, "Zoom in").click();
+  expect(await zoom(page)).toBe(8);
+  await button(page, "Clear AR target").click();
+  const row = page.locator(".ar-nearby");
+  await expect(row.locator("button")).toHaveCount(1);
+  await expect(row).toContainText("Moon");
+  const dock = page.locator(".sky-dock");
+  const top = (await dock.boundingBox())!.y;
+  const { width, height } = (await page.locator(".ar-canvas").boundingBox())!;
+  await page.mouse.move(width / 2, height / 2);
+  await page.mouse.down();
+  // The chart reserves four pixels above the panel. Previously the smaller
+  // empty message would expose this same marker and bring the button back.
+  await page.mouse.move(width / 2, top - 1);
+  await page.mouse.up();
+  await expect(page.locator(".ar-view")).toHaveAttribute(
+    "data-rendered-objects",
+    "1",
+  );
+  await expect(row).toContainText("No objects here");
+  for (let i = 0; i < 5; i++) {
+    await page.clock.runFor(35);
+    expect((await dock.boundingBox())!.y).toBeCloseTo(top, 1);
+    expect(await row.locator("button").count()).toBe(0);
+  }
+});

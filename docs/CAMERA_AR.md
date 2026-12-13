@@ -1,6 +1,6 @@
 # Camera AR: operation and verification
 
-Updated 2026-09-19. This document and [PERMISSIONS.md](PERMISSIONS.md) supersede
+Updated 2026-12-13. This document and [PERMISSIONS.md](PERMISSIONS.md) supersede
 older manual-calibration, always-reset, continuous-GPS-watch and camera-only
 interface descriptions in historical scope/verification files.
 
@@ -24,6 +24,14 @@ not reopen the camera; preview resume uses the existing stream. **Help with
 access** offers explanations and passive browser permission hints. **Explore
 without camera** is a drag/keyboard sky map, clearly not camera-aligned.
 
+## Exploring and finding objects
+
+- **Explore without camera** opens the place picker when no location is available. Only **Use my location** asks for GPS in this flow. The map accepts pointer drag, pinch, wheel, zoom buttons, arrows, +/− and 0. A new contact interrupts momentum. Reduced motion disables momentum and animated centering.
+- In camera view, zoom uses the same centered scale on the video and the projected sky. **Map** stops capture before manual exploration. An optional heading adjustment in **Sky display** lasts for the camera session. It never supplies a missing north reference.
+- Tap a marker or its label to open information. **Find an object** ranks exact matches first and offers an above-horizon filter. The arrow points toward the target in screen coordinates. **Center** returns to a selected object after panning.
+- The map clock accepts device-local dates from 1900 through 2100. The suggested preview for a hidden object samples its geometric altitude every 15 minutes over the next 24 hours. It can miss brief appearances. The preview time is neither an exact rise time nor a forecast. Camera mode always uses the present.
+- **Sky display** includes constellation lines, names and a red night filter for the current visit. Catalog and clock calculations run locally.
+
 ## Modules
 
 - `useARSession.ts`: camera lifecycle, sequential startup stages, synchronous
@@ -45,13 +53,15 @@ without camera** is a drag/keyboard sky map, clearly not camera-aligned.
   correction with 12 published NOAA reference fixtures. No external location API.
 - `orientation.ts`: W3C Z-X-Y to east/north/up, rear-camera perspective,
   screen orientation/roll and cover-crop field-of-view compensation.
+- `navigation.ts` and `useSkyNavigation.ts` handle gesture geometry, capture, zoom and momentum.
+- `chart.ts` and `useSkyChart.ts` prepare catalog vectors, project markers and track visible label hit areas.
 - `drawAR.ts`: filled stellar/planet markers, phase-aware Moon with its bright
   limb toward the projected Sun, horizon/cardinals and collision-managed labels.
 - `ObjectInformation.tsx`: source-linked facts; `search.ts`: name/identifier/alias search.
 
 ## Rendering and accuracy contract
 
-Current observer/time ephemerides are recomputed every five seconds. Search covers
+Live ephemerides update every five seconds. A time preview stays fixed. Search covers
 5,044 bundled magnitude-6 stars, the Sun, Moon and seven planets. Above-horizon
 objects are projected through the full device attitude. Below-horizon targets
 are explained, not moved into view. Faint-star density is remembered locally.

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { emit, mock, openApp, ready, start } from "./mocks";
 
 test("a pose received during motion retry is not timed out afterwards", async ({ page }) => {

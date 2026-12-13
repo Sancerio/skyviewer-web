@@ -1,5 +1,15 @@
 # README media
 
+## December 13, 2026
+
+The map, target and preview screenshots use the local production build and an isolated headless Chromium profile. The clock was fixed at December 13, 2026, 20:00 Singapore time for reproducibility. The Singapore preset supplies coordinates. No GPS, camera or motion permission was used. The views are 390 × 844, 844 × 390 and 1280 × 800 CSS pixels. Select Sirius and choose the suggested time to reproduce the preview. Return to the present and search for the Moon to reproduce the target view.
+
+[Navigation walkthrough](skyviewer-navigation.mp4) is a silent screen recording of the same local build and clock at 390 × 844. It shows city selection, browser-injected pinch and drag gestures, Moon search and information, then a Sirius preview and return to now. The Chromium recording was encoded to H.264 without changing playback speed.
+
+## Earlier walkthrough
+
+[Watch the earlier map walkthrough](setup-walkthrough.mp4)
+
 Captured on 2026-09-24 from app revision `ed231bd` using the managed Codex browser
 at a 390 × 844 CSS-pixel viewport. No app code or browser APIs were modified.
 The public London city preset was used; no device location, camera or motion

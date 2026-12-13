@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { aimAt, emit, mock, openApp, ready, start } from "./mocks";
 
 test("one gesture sequences motion, location, camera without duplicate GPS requests", async ({ page }) => {

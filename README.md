@@ -7,10 +7,11 @@ Free and open source. No install or account.
 
 ## Is it for you?
 
-- **Explore:** 5,044 catalog stars, the Sun, Moon and seven planets at the current time.
-- **Find:** search for an object, follow guidance, and open its facts.
-- **Point:** location and compass alignment are automatic on supported phones.
-- **Browse without hardware:** choose a city and explore the sky map without camera or motion access.
+- **Explore** 5,044 catalog stars, the Sun, Moon and seven planets at the current time.
+- **Find objects** by name, constellation or HIP number. Filter to objects above the horizon, then follow the arrow or center the map.
+- **Point your phone** to use automatic location and compass alignment on supported devices.
+- **Browse by city** without camera, motion or GPS access. Pinch to zoom, drag to pan and tap a marker or label.
+- **Plan ahead** with the map clock. Choose a date and time. For a target below the horizon, try the suggested preview. Times use your device’s time zone.
 
 AR needs a rear camera, motion sensors and HTTPS. Labels show calculated positions,
 not image recognition or visibility forecasts. **Outdoor iPhone/Android alignment
@@ -18,27 +19,17 @@ accuracy is not yet verified.** No satellites, deep-sky images or telescope cont
 
 ## See it in use
 
-| Start                                                                                                   | Explore without camera                                                                                         | Object details                                                                                                        |
-| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/media/setup.jpg" width="240" alt="Start screen with stargazing and camera-free options"> | <img src="docs/media/sky-map.jpg" width="240" alt="London sky map, explicitly labelled as not camera-aligned"> | <img src="docs/media/object-details.jpg" width="240" alt="Jupiter information with direction, altitude and distance"> |
+| Explore the map                                                                                              | Find the Moon                                                                                 | Preview a later time                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/media/map-mobile.jpg" width="240" alt="Sky map with constellation figures and zoom controls"> | <img src="docs/media/target-mobile.jpg" width="240" alt="Moon centered in the Singapore sky"> | <img src="docs/media/preview-mobile.jpg" width="240" alt="Preview of Sirius above the horizon with a Return to now action"> |
 
-<details>
-<summary>Watch the 22-second walkthrough</summary>
-
-![Choose London, explore the sky map, search Jupiter and open its information](docs/media/setup-walkthrough.gif)
-
-[Download the MP4](docs/media/setup-walkthrough.mp4) · [Location picker](docs/media/location.jpg)
-
-</details>
-
-Actual interface captures, paced for readability. Shows camera-free exploration,
-not live AR or physical sensor accuracy. [Capture details](docs/media/README.md).
+[Watch the 17-second walkthrough](docs/media/skyviewer-navigation.mp4) · [Desktop map](docs/media/map-desktop.jpg) · [Landscape](docs/media/map-landscape.jpg) · [Capture details and earlier walkthrough](docs/media/README.md)
 
 ## Get started
 
-1. Tap **Start stargazing** and allow motion, location and camera access when asked. Alternatively, choose a place with **Change**, then **Explore without camera**.
-2. Point your phone at the sky—or drag the map. Search for a target and open **Information** for details.
-3. Close the view to stop. Backgrounding or locking your phone also stops capture; tap **Resume stargazing** to continue.
+1. Tap **Start stargazing** and allow motion, location and camera access when asked. Alternatively, tap **Explore without camera** and choose a city or enter coordinates.
+2. Use **Find an object** or tap a name in the sky. Open **Information** for details. On desktop, pan with the arrow keys, zoom with the wheel or +/−, and press 0 to reset zoom.
+3. Tap **Map** to stop the camera and pan by hand. **Camera** always returns to the current time. Close the view to stop. Backgrounding or locking your phone also stops capture. Tap **Resume stargazing** to continue.
 
 Returning visitors see **Open camera**. iPhone Home Screen launches may still ask
 for permissions again; iOS controls consent. Use **Help with access** for recovery.
@@ -57,7 +48,7 @@ Hosting and OS location services have their own privacy policies.
 
 ## Run and verify
 
-Use Node.js 22.12+ or 24 LTS:
+Use Node.js 24.22.1 or later in the 24.x series.
 
 ```sh
 npm ci

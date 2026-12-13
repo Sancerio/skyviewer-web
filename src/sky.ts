@@ -1,4 +1,5 @@
 import {
+  AstroTime,
   Body,
   Equator,
   EquatorFromVector,
@@ -173,15 +174,16 @@ const solarSystemBodies: ReadonlyArray<{
 export function getSky(date: Date, location: Location): SkyObject[] {
   validateDate(date);
   const observer = makeObserver(location);
-  const rotation = Rotation_EQJ_EQD(date);
+  const time = new AstroTime(date);
+  const rotation = Rotation_EQJ_EQD(time);
 
   const stars = catalogStars.map((star): SkyObject => {
     const j2000 = VectorFromSphere(
       new Spherical(star.dec, star.ra * 15, 1),
-      date,
+      time,
     );
     const equatorial = EquatorFromVector(RotateVector(rotation, j2000));
-    const horizontal = Horizon(date, observer, equatorial.ra, equatorial.dec);
+    const horizontal = Horizon(time, observer, equatorial.ra, equatorial.dec);
 
     return {
       id: `hip-${star.id}`,
@@ -200,7 +202,7 @@ export function getSky(date: Date, location: Location): SkyObject[] {
 
   const bodies = solarSystemBodies.map(({ body, kind }): SkyObject => {
     const equatorial = Equator(body, date, observer, true, true);
-    const horizontal = Horizon(date, observer, equatorial.ra, equatorial.dec);
+    const horizontal = Horizon(time, observer, equatorial.ra, equatorial.dec);
 
     return {
       id: body.toLowerCase(),
@@ -225,7 +227,8 @@ export function getConstellationLines(
 ): ConstellationLine[] {
   validateDate(date);
   const observer = makeObserver(location);
-  const rotation = Rotation_EQJ_EQD(date);
+  const time = new AstroTime(date);
+  const rotation = Rotation_EQJ_EQD(time);
 
   return lineCatalog.map((constellation) => ({
     name: constellation.name,
@@ -233,11 +236,11 @@ export function getConstellationLines(
       line.map(([longitude, dec]) => {
         const j2000 = VectorFromSphere(
           new Spherical(dec, longitudeToRa(longitude) * 15, 1),
-          date,
+          time,
         );
         const equatorial = EquatorFromVector(RotateVector(rotation, j2000));
         const horizontal = Horizon(
-          date,
+          time,
           observer,
           equatorial.ra,
           equatorial.dec,
@@ -377,4 +380,35 @@ function validateAltitude(value: number, label: string): void {
 
 function dot(a: number[], b: number[]): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+/** A preview time, not a prediction of visibility or an exact rise time.
+ * Evaluate only the target, using the same geometric horizon as getSky. */
+export function nextAboveHorizon(
+  object: SkyObject,
+  date: Date,
+  place: Location,
+): Date | null {
+  const observer = makeObserver(place);
+  const body = solarSystemBodies.find(
+    ({ body }) => body.toLowerCase() === object.id,
+  )?.body;
+  const star = body
+    ? undefined
+    : catalogStars.find((s) => "hip-" + s.id === object.id);
+  if (!star && !body) return null;
+  for (let step = 1; step <= 96; step++) {
+    const later = new Date(date.getTime() + step * 15 * 60000);
+    const equatorial = body
+      ? Equator(body, later, observer, true, true)
+      : EquatorFromVector(
+          RotateVector(
+            Rotation_EQJ_EQD(later),
+            VectorFromSphere(new Spherical(star!.dec, star!.ra * 15, 1), later),
+          ),
+        );
+    if (Horizon(later, observer, equatorial.ra, equatorial.dec).altitude >= 0)
+      return later;
+  }
+  return null;
 }
