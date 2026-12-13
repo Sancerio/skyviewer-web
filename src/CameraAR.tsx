@@ -13,8 +13,12 @@ import {
   Clock3,
   MapPin,
   ChevronDown,
+  Compass,
+  Expand,
+  Shrink,
 } from "lucide-react";
-import { getSky, direction, type SkyObject } from "./sky";
+import { openingObject } from "./search";
+import { getSky, direction, nextAboveHorizon, type SkyObject } from "./sky";
 import { deviceAttitude, effectiveHorizontalFov } from "./orientation";
 import { wrap360 } from "./compass";
 import { magneticDeclination } from "./declination";
@@ -30,7 +34,7 @@ import Startup from "./Startup";
 import StartupSky from "./StartupSky";
 import SkySearch from "./SkySearch";
 import SkyDisplay from "./SkyDisplay";
-import SkyTime, { dateFormat, timeFormat } from "./SkyTime";
+import SkyTime, { dateFormat, timeFormat, previewFormat } from "./SkyTime";
 import TargetCard from "./TargetCard";
 import AccessHelp from "./AccessHelp";
 import ObjectInformation from "./ObjectInformation";
@@ -43,17 +47,19 @@ const titles = {
   time: "Observing time",
 };
 const closeLabels = {
-  search: "Close AR search",
+  search: "Close search",
   display: "Close display settings",
-  information: "Close AR information",
+  information: "Close object information",
   help: "Close help",
   time: "Close observing time",
 };
 export default function CameraAR({
   observer,
+  exitExample,
   onChangeLocation,
 }: {
   observer: ObserverState;
+  exitExample?: () => void;
   onChangeLocation: (after?: () => void) => void;
 }) {
   const session = useARSession();
@@ -62,22 +68,29 @@ export default function CameraAR({
     startButton = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => new Date());
-  const [preview, setPreview] = useState<Date | null>(null);
+  // The essay example is a fixed public sky. Never put private coordinates into links.
+  const [preview, setPreview] = useState<Date | null>(() =>
+    exitExample ? new Date("2026-12-13T22:00:00+10:30") : null,
+  );
   const [size, setSize] = useState({ width: 1, height: 1 }),
     [videoSize, setVideoSize] = useState({ width: 0, height: 0 });
   const [videoReady, setVideoReady] = useState(false),
     [playbackError, setPlaybackError] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null),
-    [selected, setSelected] = useState<string>();
+    [selected, setSelected] = useState<string | undefined>(
+      exitExample ? "hip-24436" : undefined,
+    );
   const [display, setDisplay] = useState(() => ({
     lines: true,
     labels: true,
     night: false,
-    magnitudeLimit: readPreferences().magnitudeLimit,
+    magnitudeLimit: exitExample ? 6 : readPreferences().magnitudeLimit,
   }));
   const { lines, labels, night, magnitudeLimit } = display;
   const [returning, setReturning] = useState(() => readPreferences().onboarded);
-  const [mapMode, setMapMode] = useState(false);
+  const [mapMode, setMapMode] = useState(!!exitExample);
+  const [minimal, setMinimal] = useState(false);
+  const openSky = useRef(!!exitExample);
   const [correction, setCorrection] = useState(0);
   const [screenAngle, setScreenAngle] = useState(
     () => screen.orientation?.angle ?? window.orientation ?? 0,
@@ -86,6 +99,7 @@ export default function CameraAR({
   const active = session.status === "active" || mapMode;
   const date = mapMode && preview ? preview : now;
   const lastPanel = useRef<Panel | null>(null);
+  const restoreStart = useRef(false);
   const focusTarget = useRef(false);
   useEffect(() => {
     const overflow = document.body.style.overflow;
@@ -178,6 +192,13 @@ export default function CameraAR({
     () => objects.find((o) => o.id === selected),
     [objects, selected],
   );
+  const later = useMemo(
+    () =>
+      chosen && location && chosen.altitude < 0
+        ? nextAboveHorizon(chosen, date, location)
+        : null,
+    [chosen, date, location],
+  );
   const declination = useMemo(
     () =>
       location
@@ -257,14 +278,30 @@ export default function CameraAR({
     magnitudeLimit,
     lines,
     labels,
-    [active, mapMode, panel, selected, ready, !!preview].join("/"),
+    [active, mapMode, panel, selected, ready, !!preview, minimal].join("/"),
   );
   useEffect(() => {
-    if (ready && !returning) {
+    if (ready && !returning && !exitExample) {
       setReturning(true);
       savePreferences({ onboarded: true });
     }
-  }, [ready, returning]);
+  }, [ready, returning, exitExample]);
+  useLayoutEffect(() => {
+    if (!openSky.current || !ready || !mapMode || size.width <= 1) return;
+    openSky.current = false;
+    const first = chosen ?? openingObject(objects, magnitudeLimit);
+    if (first && first.altitude >= 0)
+      nav.aim(first.azimuth, first.altitude, chosen ? 1.6 : 1, false);
+  }, [ready, mapMode, objects, size.width, chosen, magnitudeLimit]);
+  useEffect(() => {
+    if (mapMode && !panel && (!exitExample || minimal))
+      canvas.current?.focus({ preventScroll: true });
+  }, [mapMode, minimal]);
+
+  function faceNorth() {
+    nav.aim(0, 35, 1);
+    canvas.current?.focus({ preventScroll: true });
+  }
   useEffect(() => {
     if (!focusTarget.current || panel || !ready || !mapMode) return;
     focusTarget.current = false;
@@ -273,8 +310,15 @@ export default function CameraAR({
   }, [chosen, mapMode, panel, ready]);
 
   function stop() {
+    if (exitExample) {
+      exitExample();
+      return;
+    }
+    openSky.current = false;
+    setMinimal(false);
     session.stop();
     observer.cancel();
+    restoreStart.current = true;
     setMapMode(false);
     setPanel(null);
     setPreview(null);
@@ -283,6 +327,12 @@ export default function CameraAR({
     focusTarget.current = false;
   }
   function start() {
+    if (exitExample) {
+      exitExample();
+      return;
+    }
+    setMinimal(false);
+    restoreStart.current = true;
     setMapMode(false);
     setPanel(null);
     setPreview(null);
@@ -302,12 +352,23 @@ export default function CameraAR({
     const enter = () => {
       if (!mapMode)
         nav.aim(ready ? heading : 0, ready ? elevation : 35, 1, false);
+      openSky.current = !ready && !selected;
       focusTarget.current = !!selected;
       setMapMode(true);
       setNow(new Date());
     };
     if (!location) onChangeLocation(enter);
     else enter();
+  }
+  function editPlace() {
+    onChangeLocation(
+      mapMode
+        ? () => {
+            openSky.current = true;
+            setPanel(null);
+          }
+        : undefined,
+    );
   }
   function changeTime(value: Date | null) {
     if (!mapMode) {
@@ -321,11 +382,13 @@ export default function CameraAR({
     focusTarget.current = !!selected;
   }
   function pick(id: string) {
+    setMinimal(false);
     setSelected(id);
     focusTarget.current = mapMode;
     setPanel(null);
   }
   function inspect(object: SkyObject) {
+    setMinimal(false);
     setSelected(object.id);
     setPanel("information");
   }
@@ -413,9 +476,10 @@ export default function CameraAR({
       }
       role="dialog"
       aria-modal="true"
-      aria-label="Camera AR"
+      aria-label="SkyViewer"
       data-night={active && night}
       data-ready={ready}
+      data-minimal={minimal}
       data-declination={declination ?? "unavailable"}
       data-mode={mapMode ? "map" : "ar"}
       data-rendered-objects={projected.length}
@@ -423,7 +487,24 @@ export default function CameraAR({
       data-zoom={view.zoom}
       data-preview={!!preview}
       onKeyDown={(e) => {
+        if (!panel && active && !e.altKey && !e.metaKey && !e.ctrlKey) {
+          if (e.key === "/" && location) {
+            e.preventDefault();
+            setMinimal(false);
+            setPanel("search");
+            return;
+          }
+          if (mapMode && ready && e.key === "Home") {
+            e.preventDefault();
+            faceNorth();
+            return;
+          }
+        }
         if (e.key === "Escape") {
+          if (minimal) {
+            setMinimal(false);
+            return;
+          }
           if (panel) setPanel(null);
           else if (active && selected) setSelected(undefined);
           else stop();
@@ -432,7 +513,7 @@ export default function CameraAR({
           const root = panelRef.current ?? e.currentTarget;
           const controls = Array.from(
             root.querySelectorAll<HTMLElement>(
-              "button,input,a[href],canvas[tabindex='0']",
+              "button,input,a[href],summary,canvas[tabindex='0']",
             ),
           ).filter(
             (el) =>
@@ -499,10 +580,22 @@ export default function CameraAR({
           if (!point) return;
           const hit = hitTest(point, projected, labelBoxes.current, selected);
           if (hit) inspect(hit);
+          else if (minimal) setMinimal(false);
         }}
       />
       {!active && <StartupSky />}
-      <header className="ar-header" data-chart-control>
+      {minimal && (
+        <button
+          type="button"
+          data-chart-control
+          className="show-controls mode-change"
+          onClick={() => setMinimal(false)}
+        >
+          <Shrink size={17} />
+          Show controls
+        </button>
+      )}
+      <header className="ar-header" hidden={minimal} data-chart-control>
         <span>
           {!active ? (
             <img src="./favicon.svg" alt="" width="30" height="30" />
@@ -531,10 +624,20 @@ export default function CameraAR({
             <button
               className="mode-change"
               onClick={mapMode ? start : browse}
-              title={preview ? "Open camera at the current time" : undefined}
+              title={
+                exitExample
+                  ? "Leave the Adelaide example"
+                  : preview
+                    ? "Open camera at the current time"
+                    : undefined
+              }
             >
-              {mapMode ? <Camera size={17} /> : <Orbit size={17} />}
-              {mapMode ? "Camera" : "Map"}
+              {mapMode && !exitExample ? (
+                <Camera size={17} />
+              ) : (
+                <Orbit size={17} />
+              )}
+              {exitExample ? "Your sky" : mapMode ? "Camera" : "Map"}
             </button>
             <button
               className="ar-icon ar-stop"
@@ -555,11 +658,15 @@ export default function CameraAR({
           onStart={start}
           onStop={stop}
           onBrowse={browse}
-          onHelp={() => setPanel("help")}
+          restoreFocus={restoreStart.current}
+          onHelp={() => {
+            restoreStart.current = true;
+            setPanel("help");
+          }}
           onChangeLocation={() => onChangeLocation()}
         />
       )}
-      {active && (
+      {active && !minimal && (
         <>
           <div className="ar-status" data-chart-control>
             <span>{stage}</span>
@@ -567,7 +674,7 @@ export default function CameraAR({
               disabled={!!panel}
               onClick={(e) => {
                 e.currentTarget.focus({ preventScroll: true });
-                onChangeLocation();
+                editPlace();
               }}
             >
               <MapPin size={13} />
@@ -578,7 +685,7 @@ export default function CameraAR({
                 : observer.source === "saved"
                   ? " · Saved place, not live GPS"
                   : observer.source === "manual"
-                    ? " · Chosen place"
+                    ? " · device time"
                     : observer.fixAt
                       ? " · Fix " +
                         Math.max(
@@ -601,6 +708,20 @@ export default function CameraAR({
               </div>
             )}
           </div>
+          {mapMode && !panel && ready && (
+            <button
+              className="map-compass ar-icon"
+              title="Face north and reset zoom (Home)"
+              aria-label="Face north and reset zoom"
+              data-chart-control
+              onClick={faceNorth}
+            >
+              <Compass
+                style={{ transform: "rotate(" + (-heading - 45) + "deg)" }}
+              />
+              <span>N</span>
+            </button>
+          )}
           {!panel && ready && (
             <div className="ar-reticle" aria-hidden="true">
               <Crosshair size={34} />
@@ -675,6 +796,17 @@ export default function CameraAR({
               >
                 <Minus size={20} />
               </button>
+              {mapMode && (
+                <button
+                  className="expand-sky"
+                  data-chart-control
+                  aria-label="Hide controls"
+                  title="Hide controls"
+                  onClick={() => setMinimal(true)}
+                >
+                  <Expand size={17} />
+                </button>
+              )}
             </div>
           )}
           {!panel && (
@@ -693,8 +825,7 @@ export default function CameraAR({
                   {chosen && location ? (
                     <TargetCard
                       object={chosen}
-                      place={location}
-                      date={date}
+                      later={later}
                       guide={guide}
                       heading={heading}
                       map={mapMode}
@@ -733,7 +864,9 @@ export default function CameraAR({
                 <button
                   className="find-button"
                   data-opens="search"
-                  aria-label="Search in camera AR"
+                  aria-keyshortcuts="/"
+                  title="Find an object (/)"
+                  aria-label="Find an object"
                   disabled={!location}
                   onClick={() => setPanel("search")}
                 >
@@ -745,6 +878,7 @@ export default function CameraAR({
                     className="ar-icon"
                     data-opens="time"
                     aria-label="Observing time"
+                    title="Observing time"
                     onClick={() => setPanel("time")}
                   >
                     <Clock3 />
@@ -754,6 +888,7 @@ export default function CameraAR({
                   className="ar-icon"
                   data-opens="display"
                   aria-label="Sky display settings"
+                  title="Sky display settings"
                   onClick={() => {
                     setPanel("display");
                   }}
@@ -765,6 +900,7 @@ export default function CameraAR({
                     className="ar-icon"
                     data-opens="help"
                     aria-label="Help with access"
+                    title="Help with access"
                     onClick={() => setPanel("help")}
                   >
                     <CircleHelp />
@@ -802,7 +938,7 @@ export default function CameraAR({
               <>
                 <p>
                   {mapMode
-                    ? "Drag to explore. Pinch or use + and − to zoom. Tap a star or its label for details. Use the clock to preview another time."
+                    ? "Drag or use the arrow keys to explore. Pinch or use + and − to zoom. Tap a star or label for details. The compass or Home key resets the map to north. Press / to search. The clock previews another time."
                     : "Point your phone to explore. Pinch to zoom the camera and labels together. Switch to Map to drag the sky by hand."}
                 </p>
                 <AccessHelp />
@@ -828,7 +964,8 @@ export default function CameraAR({
                 mapMode={mapMode}
                 display={display}
                 onChange={setDisplay}
-                onChangeLocation={onChangeLocation}
+                onChangeLocation={editPlace}
+                example={!!exitExample}
                 onSwitch={mapMode ? start : browse}
                 correction={correction}
                 setCorrection={setCorrection}
@@ -840,17 +977,25 @@ export default function CameraAR({
                   {location?.name} · {preview ? "Preview · " : ""}
                   {dateFormat.format(date)} · device time
                 </p>
+                {chosen.altitude >= 0 ? (
+                  <button
+                    className="primary-button"
+                    onClick={() => pick(chosen.id)}
+                  >
+                    {mapMode ? "Center on map" : "Guide me"}
+                  </button>
+                ) : later ? (
+                  <button
+                    className="primary-button"
+                    onClick={() => changeTime(later)}
+                  >
+                    {mapMode ? "Preview " : "Map preview "}
+                    {previewFormat.format(later)}
+                  </button>
+                ) : (
+                  <p>No preview above the horizon in the next 24 hours.</p>
+                )}
                 <ObjectInformation object={chosen} />
-                <button
-                  className="primary-button"
-                  onClick={() => pick(chosen.id)}
-                >
-                  {chosen.altitude < 0
-                    ? "Show horizon status"
-                    : mapMode
-                      ? "Center on map"
-                      : "Guide me"}
-                </button>
               </>
             )}
           </div>

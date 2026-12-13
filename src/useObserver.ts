@@ -3,11 +3,11 @@ import type { Location } from "./sky";
 import { readPreferences, savePreferences, observingPlace, validPlace } from "./preferences";
 import { issueText, type IssueCode } from "./messages";
 export const LOCATION_REUSE_MS = 5 * 60_000;
-export function useObserver() {
+export function useObserver(initialPlace?: Location) {
   const [savedPlace, setSavedPlace] = useState(() => readPreferences().savedPlace);
-  const [location, setLocation] = useState<Location | null>(savedPlace);
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">(savedPlace ? "ready" : "idle");
-  const [source, setSource] = useState<"gps" | "manual" | "saved">(savedPlace ? "saved" : "gps");
+  const [location, setLocation] = useState<Location | null>(initialPlace ?? savedPlace);
+  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">(location ? "ready" : "idle");
+  const [source, setSource] = useState<"gps" | "manual" | "saved">(initialPlace ? "manual" : savedPlace ? "saved" : "gps");
   const [issue, setIssue] = useState<IssueCode | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [fixAt, setFixAt] = useState<number | null>(null);

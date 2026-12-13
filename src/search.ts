@@ -110,7 +110,14 @@ export function searchCatalog<T extends Result>(
       )
         matches.push({
           object,
-          score: object.altitude < 0 ? 2 : object.kind === "star" ? 1 : 0,
+          score:
+            object.altitude < 0
+              ? 3
+              : object.kind === "sun"
+                ? 2
+                : object.altitude < 10
+                  ? 1
+                  : 0,
         });
       continue;
     }
@@ -133,4 +140,45 @@ export function searchCatalog<T extends Result>(
         a.object.magnitude - b.object.magnitude,
     )
     .map((m) => m.object);
+}
+
+// A clear opening view with something recognizable near the center. Avoid
+// centering the Sun or sending people to objects very low on the horizon.
+export function openingObject<T extends Result>(objects: T[], limit: number) {
+  return objects.find(
+    (o) =>
+      o.kind !== "sun" &&
+      o.altitude >= 15 &&
+      o.altitude <= 78 &&
+      (o.kind !== "star" || o.magnitude <= limit),
+  );
+}
+
+// Offer one spelling correction, never silently change the selected target.
+function oneEdit(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length)
+    return a.length > b.length
+      ? a.slice(i + 1) === b.slice(i)
+      : b.slice(i + 1) === a.slice(i);
+  return (
+    a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] &&
+      a[i + 1] === b[i] &&
+      a.slice(i + 2) === b.slice(i + 2))
+  );
+}
+export function suggestName<T extends Result>(
+  objects: T[],
+  index: ReturnType<typeof indexCatalog>,
+  query: string,
+) {
+  const key = normalizeSearchText(query);
+  if (key.length < 4 || key.length > 32 || /\d/.test(key)) return;
+  return objects.find((o) => {
+    const name = index.get(o.id)?.[0];
+    return name && !/\d/.test(name) && oneEdit(key, name);
+  })?.name;
 }

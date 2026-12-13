@@ -32,6 +32,12 @@ without camera** is a drag/keyboard sky map, clearly not camera-aligned.
 - The map clock accepts device-local dates from 1900 through 2100. The suggested preview for a hidden object samples its geometric altitude every 15 minutes over the next 24 hours. It can miss brief appearances. The preview time is neither an exact rise time nor a forecast. Camera mode always uses the present.
 - **Sky display** includes constellation lines, names and a red night filter for the current visit. Catalog and clock calculations run locally.
 
+### Map shortcuts and the article example
+
+The map opens on a bright object above the horizon when one is available. Switching from a working camera keeps its heading. Use the compass or Home to face north and reset zoom, / to search, and Escape to dismiss a panel or restore hidden controls. The map offers separate stars, planets and above-horizon filters. Spelling suggestions require a tap. City, Suburbs and Dark sky are display presets for magnitude limits 2, 4 and 6. They do not measure local light pollution.
+
+The public `#adelaide` example starts in a map preview at 22:00 Adelaide time on December 13, 2026 (11:30 UTC), centered on Rigel. Its clock displays that instant in the device time zone. It makes no automatic hardware requests. **Your sky** exits the example and reloads personal settings. Search terms and personal coordinates are never added to the URL.
+
 ## Modules
 
 - `useARSession.ts`: camera lifecycle, sequential startup stages, synchronous

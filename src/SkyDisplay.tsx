@@ -13,6 +13,7 @@ export default function SkyDisplay({
   mapMode,
   onChangeLocation,
   onSwitch,
+  example,
   display,
   onChange,
   correction,
@@ -22,6 +23,7 @@ export default function SkyDisplay({
   mapMode: boolean;
   onChangeLocation: () => void;
   onSwitch: () => void;
+  example: boolean;
   display: Settings;
   onChange: (value: Settings) => void;
   correction: number;
@@ -29,6 +31,11 @@ export default function SkyDisplay({
 }) {
   const [notice, setNotice] = useState("");
   const { lines, labels, night, magnitudeLimit } = display;
+  function setLimit(magnitudeLimit: number) {
+    onChange({ ...display, magnitudeLimit });
+    if (!example && !savePreferences({ magnitudeLimit }))
+      setNotice("This choice works until you close the page.");
+  }
   return (
     <>
       <label className="switch-line">
@@ -55,23 +62,35 @@ export default function SkyDisplay({
           onChange={(e) => onChange({ ...display, night: e.target.checked })}
         />
       </label>
+      <h3>Star density</h3>
+      <p>Try fewer stars in a bright city, or more under dark skies.</p>
+      <div className="density-options">
+        {(
+          [
+            ["City", 2],
+            ["Suburbs", 4],
+            ["Dark sky", 6],
+          ] as const
+        ).map(([name, value]) => (
+          <button
+            key={value}
+            aria-pressed={magnitudeLimit === value}
+            onClick={() => setLimit(value)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
       <label>
-        Show fainter stars <strong>magnitude {magnitudeLimit}</strong>
+        Faintest stars <strong>magnitude {magnitudeLimit}</strong>
         <input
-          aria-label="Faintest AR stars"
+          aria-label="Faintest stars"
           type="range"
           min="0"
           max="6"
           step="0.5"
           value={magnitudeLimit}
-          onChange={(e) => {
-            const value = Number(e.target.value);
-            onChange({ ...display, magnitudeLimit: value });
-            if (!savePreferences({ magnitudeLimit: value }))
-              setNotice(
-                "This browser could not save your preference. It still works for this visit.",
-              );
-          }}
+          onChange={(e) => setLimit(Number(e.target.value))}
         />
       </label>
       {!mapMode && (
@@ -156,7 +175,11 @@ export default function SkyDisplay({
       )}
       {notice && <p role="status">{notice}</p>}
       <button className="secondary-button" onClick={onSwitch}>
-        {mapMode ? "Open camera" : "Explore without camera"}
+        {example
+          ? "Exit example"
+          : mapMode
+            ? "Open camera"
+            : "Explore without camera"}
       </button>
     </>
   );

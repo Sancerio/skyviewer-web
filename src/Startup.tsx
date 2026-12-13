@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { Camera, MapPin, Orbit } from "lucide-react";
 import type { ARSession } from "./useARSession";
 import type { ObserverState } from "./useObserver";
@@ -9,6 +9,7 @@ export default function Startup({
   observer,
   returning,
   startButton,
+  restoreFocus,
   onStart,
   onStop,
   onBrowse,
@@ -19,18 +20,27 @@ export default function Startup({
   observer: ObserverState;
   returning: boolean;
   startButton: RefObject<HTMLButtonElement | null>;
+  restoreFocus: boolean;
   onStart: () => void;
   onStop: () => void;
   onBrowse: () => void;
   onHelp: () => void;
   onChangeLocation: () => void;
 }) {
+  const mapButton = useRef<HTMLButtonElement>(null);
+  const mapFirst =
+    window.matchMedia("(pointer: fine)").matches &&
+    session.status === "idle" &&
+    !session.issue &&
+    !observer.issue;
   // The setup subtree remounts after closing Help. Its old trigger no longer
   // exists, so restore focus to the new primary action without scrolling it.
   useEffect(() => {
-    if (session.status !== "starting")
-      startButton.current?.focus({ preventScroll: true });
-  }, [startButton, session.status]);
+    if (restoreFocus && session.status !== "starting")
+      (mapFirst ? mapButton : startButton).current?.focus({
+        preventScroll: true,
+      });
+  }, [startButton, session.status, mapFirst, restoreFocus]);
   const starting = session.status === "starting",
     paused = session.status === "paused";
   const issue = session.issue ?? (observer.location ? null : observer.issue);
@@ -41,6 +51,15 @@ export default function Startup({
     camera: "Opening camera…",
   };
   const location = observer.location;
+  const browseButton = (
+    <button
+      ref={mapButton}
+      className={mapFirst ? "primary-button" : "secondary-button"}
+      onClick={onBrowse}
+    >
+      <Orbit size={19} /> Explore without camera
+    </button>
+  );
   return (
     <div className="ar-setup">
       <span className="eyebrow">
@@ -48,11 +67,19 @@ export default function Startup({
           ? "YOUR SESSION IS PAUSED"
           : returning
             ? "WELCOME BACK"
-            : "EXPLORE THE NIGHT SKY"}
+            : mapFirst
+              ? "INTERACTIVE STAR MAP"
+              : "EXPLORE THE NIGHT SKY"}
       </span>
       <h2>
         {paused ? (
           "Ready to look up again?"
+        ) : mapFirst ? (
+          <>
+            Explore the sky
+            <br />
+            from anywhere.
+          </>
         ) : returning ? (
           "Your sky is waiting."
         ) : (
@@ -66,9 +93,9 @@ export default function Startup({
       <p>
         {paused
           ? "We turned the camera off while you were away. Your place and display choices are still here. Tap once to resume."
-          : returning
-            ? "Open the camera and point at the sky. We will check only what this session needs."
-            : "Identify stars and planets through your camera, or explore the sky by hand."}
+          : mapFirst
+            ? "Choose a city, drag the map and click a star to learn its name. No camera needed."
+            : "Point your camera at a star to identify it, or pick a city and explore the map."}
       </p>
       <div className="ar-location">
         <MapPin size={18} />
@@ -77,7 +104,7 @@ export default function Startup({
           <small>
             {location
               ? `${location.latitude.toFixed(3)}°, ${location.longitude.toFixed(3)}° · ${observer.source === "saved" ? "Saved place, not live GPS" : observer.source === "manual" ? "Chosen place" : "Latest location fix"}`
-              : "Only requested when you start"}
+              : "Or choose a city to skip GPS"}
           </small>
         </span>
         <button
@@ -90,10 +117,9 @@ export default function Startup({
           Change
         </button>
       </div>
-      {!returning && !paused && !starting && (
+      {!mapFirst && !paused && !starting && (
         <p className="ar-small">
-          Camera view uses motion, location and the rear camera. You can use the
-          map without granting access.
+          Camera view uses your rear camera and motion sensors.
         </p>
       )}
       {starting && (
@@ -131,9 +157,10 @@ export default function Startup({
           <p>{issues[issue].detail}</p>
         </div>
       )}
+      {mapFirst && browseButton}
       <button
         ref={startButton}
-        className="primary-button"
+        className={mapFirst ? "secondary-button" : "primary-button"}
         disabled={starting}
         onClick={onStart}
       >
@@ -156,10 +183,12 @@ export default function Startup({
         </button>
       ) : (
         <>
-          <button className="secondary-button" onClick={onBrowse}>
-            <Orbit size={19} />
-            Explore without camera
-          </button>
+          {!mapFirst && browseButton}
+          {mapFirst && (
+            <p className="ar-small desktop-camera-note">
+              Camera view needs a phone with motion sensors and a rear camera.
+            </p>
+          )}
           <button className="text-button access-help-button" onClick={onHelp}>
             Help with access
           </button>

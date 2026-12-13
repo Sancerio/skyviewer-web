@@ -74,7 +74,7 @@ export async function openApp(page: Page, options: Options = {}) {
     }});
   }, options);
   await page.clock.install({ time: NOW }); await page.goto("/");
-  const dialog = page.getByRole("dialog", { name: "Camera AR" }); await expect(dialog).toBeVisible(); return dialog;
+  const dialog = page.getByRole("dialog", { name: "SkyViewer" }); await expect(dialog).toBeVisible(); return dialog;
 }
 export async function start(page: Page) {
   await page.locator(".ar-setup .primary-button").click();
@@ -91,14 +91,14 @@ export async function mock(page: Page, expression: string) {
 }
 export async function aimAt(page: Page, name: string) {
   if (name === "Saturn") { await page.clock.setSystemTime(new Date(NOW.getTime() + 2 * 60 * 60 * 1000)); await page.clock.runFor(5100); }
-  await page.getByRole("button", { name: "Search in camera AR" }).click(); await page.getByLabel("Search AR objects").fill(name);
+  await page.getByRole("button", { name: "Find an object" }).click(); await page.getByLabel("Search sky objects").fill(name);
   const results = page.locator(".ar-results button"), matches = name === "HIP" ? results : results.filter({ hasText: name });
   const button = matches.filter({ hasText: "↑" }).first(); await expect(button).toBeVisible();
   const actualName = (await button.locator("span").first().innerText()).split("\n")[0]; await button.click();
   await page.getByRole("button", { name: "Information ↗" }).click(); const dl = page.locator(".object-information dl");
   const az = Number.parseFloat((await dl.locator("div").filter({ hasText: "Direction" }).locator("dd").innerText()).split("·").at(-1)!);
   const alt = Number.parseFloat(await dl.locator("div").filter({ hasText: "Altitude" }).locator("dd").innerText()); expect(alt).toBeGreaterThanOrEqual(0);
-  await page.getByRole("button", { name: "Close AR information" }).click();
+  await page.getByRole("button", { name: "Close object information" }).click();
   const correction = Number(await page.locator(".ar-view").getAttribute("data-declination"));
   await emit(page, { alpha: ((360 - az + correction) % 360 + 360) % 360, beta: 90 + alt, gamma: 0, absolute: true }); return actualName;
 }
