@@ -1,3 +1,4 @@
+import { Offline } from "./Offline";
 import { useEffect, useRef, type RefObject } from "react";
 import { Camera, MapPin, Orbit } from "lucide-react";
 import type { ARSession } from "./useARSession";
@@ -189,9 +190,12 @@ export default function Startup({
               Camera mode needs a phone with motion sensors.
             </p>
           )}
-          <button className="text-button access-help-button" onClick={onHelp}>
-            Help with access
-          </button>
+          <div className="setup-links">
+            <Offline />
+            <button className="text-button access-help-button" onClick={onHelp}>
+              Help with access
+            </button>
+          </div>
           {isIOS() && isHomeScreen() && (
             <p className="ar-small">
               iOS may ask again after a new launch. Your display settings are

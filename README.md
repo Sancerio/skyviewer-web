@@ -1,7 +1,7 @@
 # SkyViewer Web
 
 Point your phone at the sky to explore stars and planets through your camera.
-Free and open source. No install or account.
+Free and open source. No install or account required.
 
 **[Try SkyViewer →](https://sancerio.github.io/skyviewer-web/)** · [Explore Rigel over Adelaide](https://sancerio.github.io/skyviewer-web/#adelaide)
 
@@ -36,6 +36,18 @@ for permissions again; iOS controls consent. Use **Help with access** for recove
 [Permissions guide](docs/PERMISSIONS.md).
 
 **Never aim binoculars or a telescope at the Sun using this app.**
+
+## Take the sky offline
+
+Open SkyViewer online and wait for **Ready offline** before heading out. Tap
+**Install** for your browser’s instructions. On iPhone, open the link in Safari,
+tap **Share → Add to Home Screen**, then open the new icon while still online
+and check for **Ready offline** there too.
+
+Without a signal, choose **Explore without camera** and search for a city or
+enter coordinates. The star map, object search and time controls work locally.
+Browsers can clear saved files, so check the status before each trip. To pick
+up an update, close all SkyViewer windows and reopen while connected.
 
 ## Privacy and saved places
 

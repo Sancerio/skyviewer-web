@@ -568,6 +568,10 @@ test("information previews a hidden object directly and returns to the present",
 test("a failed city list download still offers presets and manual coordinates", async ({
   page,
 }) => {
+  // Simulate a first visit with neither cache access nor a working city download.
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "serviceWorker", { value: undefined }),
+  );
   await page.route("**/assets/places-*.js", (route) => route.abort());
   await openApp(page);
   await button(page, "Explore without camera").click();

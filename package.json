@@ -11,7 +11,8 @@
     "test:e2e": "playwright test",
     "format": "prettier --write src/*.ts src/*.tsx src/*.css *.ts docs/*.md README.md",
     "format:check": "prettier --check src/*.ts src/*.tsx src/*.css *.ts docs/*.md README.md",
-    "catalog": "node scripts/compact-catalog.mjs"
+    "catalog": "node scripts/compact-catalog.mjs",
+    "postbuild": "node scripts/build-offline.mjs"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.0",

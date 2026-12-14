@@ -94,6 +94,6 @@ to NASA. These external references open only when selected by the user.
 
 ## Observing places
 
-City search uses [Natural Earth populated places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) at 1:10m, [public domain](https://www.naturalearthdata.com/about/terms-of-use/). The picker loads this static file only when opened. Search terms stay on the device. City points are approximate, and the list is selective.
+City search uses [Natural Earth populated places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) at 1:10m, [public domain](https://www.naturalearthdata.com/about/terms-of-use/). The offline cache downloads the city list with the app. The picker reads it on first use. Search terms stay on the device. City points are approximate, and the list is selective.
 
 To rebuild, download [v5.1.2 GeoJSON](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_populated_places_simple.geojson) and run `node scripts/compact-places.mjs path/to/ne_10m_populated_places_simple.geojson`. The script verifies the input hash, orders places by population and keeps the name, region, country and coordinates rounded to three decimals. The original preset cities retain their observing coordinates.
