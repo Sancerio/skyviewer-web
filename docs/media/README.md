@@ -38,3 +38,5 @@ the README caption and provenance when the demonstrated flow changes. Images in
 ## Guided map and place search
 
 The December 13, 2026 update adds screenshots from a local production build, using headless Chromium at 390 × 844, 844 × 390 and 1280 × 800 CSS pixels. No hardware permissions were used. [City search](sky-390-oman.jpg) and [highlights](sky-390-browse.jpg) use a fixed December 13 clock at 20:00 Singapore time. The [phone](sky-390-example.jpg) and [desktop](sky-1280-example.jpg) Rigel views use the public Adelaide example. The device clock displays 19:30 in Singapore, the same instant as 22:00 in Adelaide. [Landscape startup](sky-844-start.jpg) shows both entry points.
+
+The [phone](ui390home.jpg) and [desktop](ui1280home.jpg) launch screens and [Orion demo](ui390demo.jpg) were captured on December 14, 2026, from a local production build in isolated Chromium at 390 × 844 and 1280 × 800. The launch art depicts Orion over an illustrated landscape. The demo uses the Adelaide story’s date and time and requires no device permissions.

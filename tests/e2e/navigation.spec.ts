@@ -580,3 +580,16 @@ test("a failed city list download still offers presets and manual coordinates", 
   await expect(page.locator(".ar-status")).toContainText("Tokyo");
   expect(await mock(page, "order")).toEqual([]);
 });
+
+test("Orion demo needs no location, camera or motion request", async ({
+  page,
+}) => {
+  await openApp(page);
+  await button(page, "Try Orion demo").click();
+  await expect(page.locator(".ar-target")).toContainText("Rigel");
+  await expect(page.locator(".ar-status")).toContainText("Adelaide");
+  expect(await mock(page, "order")).toEqual([]);
+  await button(page, "Your sky").click();
+  await expect(button(page, "Try Orion demo")).toBeVisible();
+  expect(await mock(page, "order")).toEqual([]);
+});

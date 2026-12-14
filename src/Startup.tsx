@@ -78,7 +78,7 @@ export default function Startup({
           <>
             Explore the sky
             <br />
-            from anywhere.
+            <span>from anywhere.</span>
           </>
         ) : returning ? (
           "Your sky is waiting."
@@ -86,7 +86,7 @@ export default function Startup({
           <>
             Point your phone.
             <br />
-            Discover your sky.
+            <span>Discover your sky.</span>
           </>
         )}
       </h2>
@@ -94,8 +94,8 @@ export default function Startup({
         {paused
           ? "We turned the camera off while you were away. Your place and display choices are still here. Tap once to resume."
           : mapFirst
-            ? "Choose a city, drag the map and click a star to learn its name. No camera needed."
-            : "Point your camera at a star to identify it, or pick a city and explore the map."}
+            ? "Pick a city and click any star to learn its name."
+            : "Identify stars with your camera or explore a city’s sky on the map."}
       </p>
       <div className="ar-location">
         <MapPin size={18} />
@@ -104,7 +104,7 @@ export default function Startup({
           <small>
             {location
               ? `${location.latitude.toFixed(3)}°, ${location.longitude.toFixed(3)}° · ${observer.source === "saved" ? "Saved place, not live GPS" : observer.source === "manual" ? "Chosen place" : "Latest location fix"}`
-              : "Or choose a city to skip GPS"}
+              : "Choose a city to skip GPS"}
           </small>
         </span>
         <button
@@ -186,7 +186,7 @@ export default function Startup({
           {!mapFirst && browseButton}
           {mapFirst && (
             <p className="ar-small desktop-camera-note">
-              Camera view needs a phone with motion sensors and a rear camera.
+              Camera mode needs a phone with motion sensors.
             </p>
           )}
           <button className="text-button access-help-button" onClick={onHelp}>
@@ -200,9 +200,7 @@ export default function Startup({
           )}
         </>
       )}
-      <p className="ar-small">
-        Private on this device. No recording or uploads.
-      </p>
+      <p className="ar-small">Your camera and location stay on this device.</p>
       <p className="ar-small">
         <a
           href="https://github.com/Sancerio/skyviewer-web"
