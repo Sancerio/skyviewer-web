@@ -1475,3 +1475,246 @@ summary:focus-visible {
     opacity: 0.35;
   }
 }
+
+/* Twilight launch illustration. The live chart uses its own sky and palette. */
+.setup-view {
+  background: #050e1c;
+}
+.setup-view .startup-sky {
+  mask-image: none;
+  opacity: 1;
+}
+.setup-view::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    #02091766,
+    transparent 12%,
+    #050e1c22 23%,
+    #050e1cf5 43%,
+    #050e1c 58%
+  );
+}
+.setup-view .ar-header {
+  color: white;
+}
+.ar-header .try-sky {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 24px;
+  padding: 0 15px;
+  border: 1px solid #bce7ff45;
+  background: #0c1a30b8;
+  color: #d4f9f5;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ar-setup h2 span {
+  color: #afe8e0;
+}
+.ar-setup .eyebrow {
+  color: #ffd699;
+}
+.ar-setup .ar-location {
+  background: #102136b3;
+  border-color: #91b5d23b;
+}
+.ar-location button {
+  font-weight: 600;
+}
+.ar-setup .ar-location small {
+  font-size: 12px;
+  color: #bfd0df;
+}
+.ar-setup .primary-button {
+  background: #a8f3dd;
+  box-shadow: 0 4px 28px #80efce17;
+}
+.ar-view .ar-setup .primary-button:hover {
+  background: #cafcee;
+  color: #082528;
+}
+.ar-setup .secondary-button {
+  background: #122338ba;
+}
+.ar-setup .ar-small a {
+  text-decoration: none;
+  color: #abc2d5;
+}
+.ar-setup .ar-small a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 819px) and (min-height: 521px) {
+  .ar-setup {
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+    bottom: 0;
+    transform: translateX(-50%);
+    max-height: calc(100dvh - var(--top) - 50px);
+  }
+  .ar-setup:has(.startup-progress, .access-issue) {
+    background: linear-gradient(transparent, #050e1c 12%);
+  }
+}
+@media (max-height: 740px) and (max-width: 819px) {
+  .setup-view::before {
+    background: linear-gradient(#050e1c44, #050e1ce8 30%, #050e1c 60%);
+  }
+  .ar-setup .eyebrow {
+    letter-spacing: 1.6px;
+  }
+}
+@media (max-height: 520px) {
+  .setup-view .startup-sky {
+    opacity: 0.25;
+  }
+}
+@media (min-width: 820px) and (min-height: 550px) {
+  .setup-view::before {
+    background: linear-gradient(
+      90deg,
+      #040c1bea 0%,
+      #051125e0 25%,
+      #04102091 43%,
+      transparent 66%
+    );
+  }
+  .setup-view .ar-header {
+    left: 6vw;
+    right: 6vw;
+  }
+  .ar-setup {
+    left: 6vw;
+    bottom: calc(50% - 24px);
+    transform: translateY(50%);
+    background: none;
+    border: 0;
+    backdrop-filter: none;
+    border-radius: 0;
+    padding: 12px 8px;
+    width: min(430px, 46vw);
+    max-height: calc(100dvh - 105px);
+  }
+  .ar-setup h2 {
+    font-size: clamp(36px, 4vw, 54px);
+    line-height: 1.08;
+    letter-spacing: -0.052em;
+  }
+  .ar-setup > h2 + p {
+    font-size: 16px;
+    margin-bottom: 22px;
+    color: #d5e1ee;
+  }
+  .ar-setup .ar-location {
+    padding: 11px 14px;
+    margin-bottom: 8px;
+  }
+  .ar-setup .ar-location strong {
+    font-size: 15px;
+  }
+  .ar-setup .desktop-camera-note {
+    max-width: none;
+  }
+  .ar-setup .primary-button,
+  .ar-setup .secondary-button {
+    min-height: 53px;
+  }
+}
+@media (min-width: 820px) and (max-height: 735px) {
+  .ar-setup h2 {
+    font-size: 36px;
+    margin: 6px 0;
+  }
+  .ar-setup > h2 + p {
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  .ar-setup .ar-location {
+    margin: 8px 0 0;
+    padding: 6px 12px;
+  }
+  .ar-setup .access-help-button {
+    margin-top: 0;
+  }
+}
+.ar-actions .ar-icon span {
+  display: none;
+}
+.ar-map-mode[data-night="false"] {
+  background:
+    radial-gradient(ellipse at 75% 20%, #132b4b, transparent 60%),
+    radial-gradient(ellipse at 12% 98%, #0d343e, transparent 56%), #030919;
+}
+.ar-view .sky-dock {
+  border-color: #9abed43d;
+  box-shadow: 0 12px 42px #0006;
+}
+.ar-actions .find-button {
+  background: #244054;
+  color: #defff6;
+}
+.ar-nearby button + button {
+  border-left: 1px solid var(--line);
+  border-radius: 0 10px 10px 0;
+}
+.ar-target strong {
+  color: #ffdda4;
+}
+.ar-actions .ar-icon {
+  color: #cfe0f1;
+}
+@media (min-height: 600px) and (min-width: 350px) {
+  .ar-actions .ar-icon {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 50px;
+    border-radius: 12px;
+  }
+  .ar-actions .ar-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .ar-actions .ar-icon span {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .ar-actions .find-button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .ar-view .sky-dock {
+    width: min(530px, 75vw);
+    padding: 12px 14px;
+  }
+  .ar-actions .ar-icon {
+    width: auto;
+    padding: 0 13px;
+    flex-direction: row;
+    gap: 7px;
+  }
+  .ar-actions .ar-icon span {
+    font-size: 13px;
+  }
+  .ar-actions .find-button {
+    font-size: 14px;
+    padding-inline: 16px;
+  }
+  .ar-status button,
+  .ar-accuracy {
+    font-size: 13px;
+  }
+  .ar-view .ar-sheet {
+    width: min(520px, 100%);
+  }
+}

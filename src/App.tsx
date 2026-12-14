@@ -22,12 +22,19 @@ export default function App() {
   // Remount to discard the example place, clock and target together.
   return (
     <Viewer
+      openExample={() => setExample(true)}
       key={example ? "example" : "personal"}
       exitExample={example ? leaveExample : undefined}
     />
   );
 }
-function Viewer({ exitExample }: { exitExample?: () => void }) {
+function Viewer({
+  exitExample,
+  openExample,
+}: {
+  exitExample?: () => void;
+  openExample: () => void;
+}) {
   const observer = useObserver(exitExample ? adelaide : undefined);
   const [modal, setModal] = useState(false),
     [lat, setLat] = useState(""),
@@ -63,6 +70,7 @@ function Viewer({ exitExample }: { exitExample?: () => void }) {
         navigation for sheets; the background is inert to keyboard/screen readers. */}
       <div inert={modal} aria-hidden={modal || undefined}>
         <CameraAR
+          openExample={openExample}
           exitExample={exitExample}
           observer={observer}
           onChangeLocation={(then) => {

@@ -31,7 +31,7 @@ import { zoomFov } from "./navigation";
 import { useSkyNavigation } from "./useSkyNavigation";
 import { useSkyChart } from "./useSkyChart";
 import Startup from "./Startup";
-import StartupSky from "./StartupSky";
+import StartupSky, { exampleTime } from "./StartupSky";
 import SkySearch from "./SkySearch";
 import SkyDisplay from "./SkyDisplay";
 import SkyTime, { dateFormat, timeFormat, previewFormat } from "./SkyTime";
@@ -55,10 +55,12 @@ const closeLabels = {
 };
 export default function CameraAR({
   observer,
+  openExample,
   exitExample,
   onChangeLocation,
 }: {
   observer: ObserverState;
+  openExample: () => void;
   exitExample?: () => void;
   onChangeLocation: (after?: () => void) => void;
 }) {
@@ -70,7 +72,7 @@ export default function CameraAR({
   const [now, setNow] = useState(() => new Date());
   // The essay example is a fixed public sky. Never put private coordinates into links.
   const [preview, setPreview] = useState<Date | null>(() =>
-    exitExample ? new Date("2026-12-13T22:00:00+10:30") : null,
+    exitExample ? new Date(exampleTime) : null,
   );
   const [size, setSize] = useState({ width: 1, height: 1 }),
     [videoSize, setVideoSize] = useState({ width: 0, height: 0 });
@@ -619,6 +621,16 @@ export default function CameraAR({
             </small>
           )}
         </span>
+        {!active &&
+          !panel &&
+          session.status === "idle" &&
+          !session.issue &&
+          !observer.issue &&
+          !location && (
+            <button className="try-sky" onClick={openExample}>
+              <Orbit size={16} /> Try Orion demo
+            </button>
+          )}
         {active && !panel && (
           <div className="mode-tools">
             <button
@@ -882,6 +894,7 @@ export default function CameraAR({
                     onClick={() => setPanel("time")}
                   >
                     <Clock3 />
+                    <span>Time</span>
                   </button>
                 )}
                 <button
@@ -894,6 +907,7 @@ export default function CameraAR({
                   }}
                 >
                   <SlidersHorizontal />
+                  <span>Display</span>
                 </button>
                 {!problem && !session.cameraPaused && (
                   <button
@@ -904,6 +918,7 @@ export default function CameraAR({
                     onClick={() => setPanel("help")}
                   >
                     <CircleHelp />
+                    <span>Help</span>
                   </button>
                 )}
               </div>
