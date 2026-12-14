@@ -269,7 +269,8 @@ export default function CameraAR({
   useLayoutEffect(() => {
     setAlignment(automatic);
     setSightId(undefined);
-  }, [location, session.stream, o?.reference]);
+    setPanel((current) => (isCalibration(current) ? null : current));
+  }, [location, session.stream, o?.referenceId]);
   useLayoutEffect(() => {
     if (isCalibration(panel) && (!ready || mapMode || (sighting && !anchor)))
       setPanel(null);

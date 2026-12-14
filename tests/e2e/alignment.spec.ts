@@ -318,3 +318,43 @@ test("a second, separated star checks the correction without overwriting it", as
     "auto",
   );
 });
+
+test("loss and recovery of north within one paint invalidates the previous sighting", async ({
+  page,
+}) => {
+  await openApp(page);
+  await start(page);
+  await expect(page.locator(".ar-header small")).toHaveText("LIVE");
+  const view = page.locator(".ar-view");
+  await emit(page, {
+    alpha: 123,
+    beta: 147.4,
+    gamma: 0,
+    absolute: false,
+    heading: 183.7,
+    accuracy: 8,
+  });
+  await button(page, "Camera alignment").click();
+  await page.locator(".alignment-targets button").first().click();
+  await button(page, "Align with the Moon").click();
+  await expect(view).toHaveAttribute("data-alignment", "moon");
+  await expect(page.locator(".sheet-result")).toBeVisible();
+  await page.evaluate(() => {
+    for (const accuracy of [-1, 6])
+      window.dispatchEvent(
+        Object.assign(new Event("deviceorientation"), {
+          alpha: 15,
+          beta: 147.4,
+          gamma: 0,
+          absolute: false,
+          webkitCompassHeading: 200,
+          webkitCompassAccuracy: accuracy,
+        }),
+      );
+  });
+  await page.clock.runFor(25);
+  await expect(view).toHaveAttribute("data-ready", "true");
+  await expect(view).toHaveAttribute("data-alignment", "auto");
+  await expect(page.locator(".sheet-result")).toHaveCount(0);
+  await expect(page.locator(".ar-status span").first()).toContainText("200°");
+});

@@ -8,6 +8,7 @@ import { deviceAttitude, type Attitude, type Vector3 } from "./orientation";
 
 export type TrackedPose = OrientationSample & {
   basis: Attitude;
+  referenceId: symbol;
   at: number;
   moving: boolean;
   unstable: boolean;
@@ -60,6 +61,9 @@ function blend(a: Attitude, b: Attitude, w: number): Attitude {
 /** One filter per camera session. Times are monotonic milliseconds. */
 export class PoseTracker {
   private last?: TrackedPose;
+  // An invalid compass can recover before a single frame gets painted.
+  // Keep reference identity independent of the last visible source name.
+  private referenceId = Symbol();
   private raw?: Attitude;
   private slow?: Attitude;
   private lastNorth = -Infinity;
@@ -119,6 +123,7 @@ export class PoseTracker {
     if (
       !s.absolute &&
       at - this.lastNorth < 1500 &&
+      event.webkitCompassHeading === undefined &&
       event.webkitCompassAccuracy === undefined
     )
       return null;
@@ -126,6 +131,11 @@ export class PoseTracker {
     const last = this.last;
     const dt = last ? Math.max(1, at - last.at) : Infinity;
     const changedSource = !last || last.reference !== s.reference;
+    if (changedSource) {
+      this.referenceId = Symbol();
+      this.unstableUntil = -Infinity;
+      this.disagreeSince = undefined;
+    }
     const offset =
       s.reference === "webkit"
         ? this.north(s, event.alpha!, at, changedSource)
@@ -156,6 +166,7 @@ export class PoseTracker {
     }
     this.suspect = false;
     if (changedSource || step > 0.001) {
+      if (this.frozen) this.referenceId = Symbol();
       this.lastChange = at;
       this.turningSince = undefined;
       this.frozen = false;
@@ -179,10 +190,10 @@ export class PoseTracker {
     } else {
       this.slow = raw;
       this.movingUntil = -Infinity;
-      this.unstableUntil = -Infinity;
     }
     return (this.last = {
       ...s,
+      referenceId: this.referenceId,
       northOffset: s.reference === "webkit" ? offset : undefined,
       basis,
       at,
@@ -201,7 +212,10 @@ export class PoseTracker {
       ...last,
       basis: this.raw,
       moving: false,
-      unstable: this.suspect || at < this.unstableUntil,
+      unstable:
+        this.suspect ||
+        at < this.unstableUntil ||
+        (this.disagreeSince !== undefined && at - this.disagreeSince > 500),
       quiet: at - last.at >= QUIET_MS,
     });
   }

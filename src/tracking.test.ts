@@ -120,6 +120,17 @@ describe("orientation tracking", () => {
       pointing(alignedAttitude(p.basis, adjustment, p)).azimuth,
     ).toBeCloseTo(90, 8);
   });
+  it("does not wipe out a compass warning when the filter restarts after sparse readings", () => {
+    const f = new PoseTracker();
+    f.read(ios(30, 80), 0);
+    f.read(ios(30, 190), 300);
+    f.read(ios(30, 190), 600);
+    const p = f.read(ios(30, 190), 900)!;
+    expect(p.unstable).toBe(true);
+    expect(captureIssue(p, 920)).toMatch(/unsteady/);
+    expect(f.settle(2300)?.unstable).toBe(true);
+    expect(f.read(ios(30, 80), 2600)?.unstable).toBe(false);
+  });
   it("rejects an isolated WebKit magnetic jump and flags sustained disagreement", () => {
     const f = new PoseTracker();
     f.read(ios(30, 80), 0);
