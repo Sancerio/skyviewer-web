@@ -1458,7 +1458,7 @@ summary:focus-visible {
   .ar-setup:not(:has(.startup-progress, .access-issue)) > .secondary-button {
     grid-row: 2;
   }
-  .ar-setup:not(:has(.startup-progress, .access-issue)) > .access-help-button {
+  .ar-setup:not(:has(.startup-progress, .access-issue)) > .setup-links {
     grid-row: 3;
   }
   .ar-setup:not(:has(.startup-progress, .access-issue))
@@ -1716,5 +1716,56 @@ summary:focus-visible {
   }
   .ar-view .ar-sheet {
     width: min(520px, 100%);
+  }
+}
+.ar-setup .setup-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  grid-column: 2;
+  margin-top: 4px;
+}
+.setup-links .access-help-button {
+  margin: 0;
+}
+.setup-links .offline-button {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--mint);
+  font-size: 13px;
+}
+.install-sheet {
+  width: min(400px, 94vw);
+  max-height: 86dvh;
+  color: #edf7ff;
+  padding: 0 20px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: #0c192a;
+}
+.install-sheet::backdrop {
+  background: #020917c9;
+}
+.install-sheet strong {
+  color: var(--mint);
+}
+.install-sheet .ar-sheet-title h2 {
+  font-size: 20px;
+  margin: 0;
+  letter-spacing: -0.6px;
+}
+@media (max-width: 360px), (max-height: 520px) {
+  .setup-links .offline-button,
+  .setup-links .access-help-button {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+}
+@media (max-height: 520px) and (min-width: 530px) and (orientation: landscape) {
+  .ar-setup:not(:has(.startup-progress, .access-issue)) > .setup-links {
+    grid-column: 2;
   }
 }
