@@ -35,7 +35,10 @@ export function normalizeOrientation(reading: OrientationReading): OrientationSa
     return { alpha: wrap360(360 - heading), beta, gamma, absolute: true,
       reference: "webkit", ...(accuracy === undefined ? {} : { accuracy }) };
   }
-  const absolute = reading.absolute === true || reading.type === "deviceorientationabsolute";
+  // A failed WebKit magnetic reading does not turn relative alpha into
+  // a valid compass even if the event also claims an absolute reference.
+  const absolute = heading === undefined && accuracy === undefined &&
+    (reading.absolute === true || reading.type === "deviceorientationabsolute");
   return { alpha: wrap360(alpha), beta, gamma, absolute,
     reference: absolute ? "absolute" : "relative" };
 }

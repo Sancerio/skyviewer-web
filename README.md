@@ -37,6 +37,20 @@ for permissions again; iOS controls consent. Use **Help with access** for recove
 
 **Never aim binoculars or a telescope at the Sun using this app.**
 
+## Line up the camera
+
+If a label is off, tap **Align** and choose the Moon or another bright object
+you can identify. Put the real object in the ring, hold still, then tap
+**Align**. SkyViewer hides the simulated markers while you aim.
+
+- If objects near the edges still look off, choose **Measure lens width** and put the same object in the second ring at 1×.
+- To check the result, choose another bright object in **Align**. With the real object centered, **Label to center** shows how far the calculated direction is from the center. Close the sheet to keep your adjustment.
+- **Align → Reset alignment and lens** clears the adjustment. Changing place or ending the camera session also clears it.
+
+The compass estimate comes from your phone when available. A small number
+alone cannot tell you whether a label matches the sky. If tracking stops,
+move the phone gently or tap **Retry motion**.
+
 ## Take the sky offline
 
 Open SkyViewer online and wait for **Ready offline** before heading out. Tap

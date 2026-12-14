@@ -3,6 +3,7 @@ import {
   ArrowUp,
   Camera,
   Crosshair,
+  ScanLine,
   CircleHelp,
   Search,
   SlidersHorizontal,
@@ -39,14 +40,39 @@ import TargetCard from "./TargetCard";
 import AccessHelp from "./AccessHelp";
 import ObjectInformation from "./ObjectInformation";
 
-type Panel = "search" | "display" | "information" | "help" | "time";
+import CameraAlignment, {
+  isCalibration,
+  type CalibrationPanel,
+} from "./CameraAlignment";
+import {
+  alignedAttitude,
+  automatic,
+  cameraAttitude,
+  canAlign,
+  compassStatus,
+  DEFAULT_LENS,
+  lensMark,
+  pointing,
+  type Alignment,
+} from "./alignment";
+
+type Panel =
+  CalibrationPanel | "search" | "display" | "information" | "help" | "time";
 const titles = {
+  alignment: "Camera alignment",
+  sight: "Align the sky",
+  lens: "Measure your lens",
+  result: "Camera alignment",
   search: "Find in the sky",
   display: "Sky display",
   help: "Help with access",
   time: "Observing time",
 };
 const closeLabels = {
+  alignment: "Close alignment",
+  sight: "Cancel alignment",
+  lens: "Cancel lens measurement",
+  result: "Close alignment result",
   search: "Close search",
   display: "Close display settings",
   information: "Close object information",
@@ -93,7 +119,17 @@ export default function CameraAR({
   const [mapMode, setMapMode] = useState(!!exitExample);
   const [minimal, setMinimal] = useState(false);
   const openSky = useRef(!!exitExample);
-  const [correction, setCorrection] = useState(0);
+  const [alignment, setAlignment] = useState<Alignment>(automatic);
+  const [sightId, setSightId] = useState<string>();
+  const mark =
+    panel === "lens"
+      ? lensMark(size)
+      : { x: size.width / 2, y: size.height / 2 };
+  const sighting = panel === "sight" || panel === "lens";
+  function beginSight(id: string) {
+    setSightId(id);
+    setPanel("sight");
+  }
   const [screenAngle, setScreenAngle] = useState(
     () => screen.orientation?.angle ?? window.orientation ?? 0,
   );
@@ -113,12 +149,15 @@ export default function CameraAR({
   useLayoutEffect(() => {
     if (panel) {
       const root = panelRef.current;
+      if (root) root.scrollTop = 0;
       (root?.querySelector("input") ?? root?.querySelector("button"))?.focus({
         preventScroll: true,
       });
     } else if (lastPanel.current && active) {
       const trigger = canvas.current?.parentElement?.querySelector<HTMLElement>(
-        '[data-opens="' + lastPanel.current + '"]',
+        '[data-opens="' +
+          (isCalibration(lastPanel.current) ? "alignment" : lastPanel.current) +
+          '"]',
       );
       (trigger ?? canvas.current)?.focus({ preventScroll: true });
     }
@@ -127,7 +166,7 @@ export default function CameraAR({
   useEffect(() => {
     if (session.status === "paused" || session.status === "error") {
       setPanel(null);
-      setCorrection(0);
+      setAlignment(automatic);
     }
   }, [session.status]);
   useEffect(() => {
@@ -135,6 +174,7 @@ export default function CameraAR({
     const tick = () => {
       if (!document.hidden) setNow(new Date());
     };
+    tick();
     const clock = setInterval(tick, 5000);
     document.addEventListener("visibilitychange", tick);
     return () => {
@@ -220,28 +260,44 @@ export default function CameraAR({
         videoWidth > 0 &&
         !session.cameraPaused &&
         !playbackError));
+  const anchorId = panel === "sight" ? sightId : alignment.target;
+  const anchor = useMemo(
+    () => (anchorId ? objects.find((obj) => obj.id === anchorId) : undefined),
+    [anchorId, objects],
+  );
+  // Never carry a calibration across observing places, sensor references or streams.
+  useLayoutEffect(() => {
+    setAlignment(automatic);
+    setSightId(undefined);
+    setPanel((current) => (isCalibration(current) ? null : current));
+  }, [location, session.stream, o?.referenceId]);
+  useLayoutEffect(() => {
+    if (isCalibration(panel) && (!ready || mapMode || (sighting && !anchor)))
+      setPanel(null);
+  }, [panel, ready, mapMode, sighting, anchor]);
   const nav = useSkyNavigation(canvas, ready && !panel, mapMode, size);
   const { view } = nav;
+  const base = useMemo(
+    () =>
+      o?.absolute
+        ? cameraAttitude(o.basis, screenAngle, declination ?? 0, 0)
+        : null,
+    [o, screenAngle, declination],
+  );
   const attitude = useMemo(
     () =>
       mapMode
         ? deviceAttitude(wrap360(360 - view.az), 90 + view.alt, 0, 0)
-        : o?.absolute
-          ? deviceAttitude(
-              o.alpha,
-              o.beta,
-              o.gamma,
-              screenAngle,
-              (declination ?? 0) + correction,
-            )
+        : base && o
+          ? alignedAttitude(base, alignment, o)
           : null,
-    [mapMode, view, o, screenAngle, declination, correction],
+    [mapMode, view, base, alignment, o],
   );
   const baseFov = mapMode
     ? 70
     : videoWidth && videoHeight
       ? effectiveHorizontalFov(
-          65,
+          alignment.lens ?? DEFAULT_LENS,
           videoWidth,
           videoHeight,
           size.width,
@@ -249,18 +305,11 @@ export default function CameraAR({
         )
       : 40;
   const fov = zoomFov(baseFov, view.zoom);
-  const heading = mapMode
-    ? view.az
+  const { azimuth: heading, altitude: elevation } = mapMode
+    ? { azimuth: view.az, altitude: view.alt }
     : attitude
-      ? wrap360(
-          (Math.atan2(attitude.forward[0], attitude.forward[1]) * 180) /
-            Math.PI,
-        )
-      : 0;
-  const elevation = attitude
-    ? (Math.asin(Math.max(-1, Math.min(1, attitude.forward[2]))) * 180) /
-      Math.PI
-    : 0;
+      ? pointing(attitude)
+      : { azimuth: 0, altitude: 0 };
   const {
     nearest,
     projected,
@@ -273,7 +322,7 @@ export default function CameraAR({
     date,
     location,
     objects,
-    ready ? attitude : null,
+    ready && !sighting ? attitude : null,
     fov,
     view.zoom,
     selected,
@@ -325,7 +374,7 @@ export default function CameraAR({
     setPanel(null);
     setPreview(null);
     setSelected(undefined);
-    setCorrection(0);
+    setAlignment(automatic);
     focusTarget.current = false;
   }
   function start() {
@@ -349,7 +398,7 @@ export default function CameraAR({
   function browse() {
     // Release capture on the switch itself, even if the place picker is cancelled.
     session.stop();
-    setCorrection(0);
+    setAlignment(automatic);
     setPanel(null);
     const enter = () => {
       if (!mapMode)
@@ -375,7 +424,7 @@ export default function CameraAR({
   function changeTime(value: Date | null) {
     if (!mapMode) {
       session.stop();
-      setCorrection(0);
+      setAlignment(automatic);
       setMapMode(true);
     }
     setPreview(value);
@@ -446,6 +495,7 @@ export default function CameraAR({
     else if (
       code === "motion-denied" ||
       code === "motion-missing" ||
+      code === "motion-frozen" ||
       code === "compass-missing"
     )
       void session.retryMotion();
@@ -460,7 +510,7 @@ export default function CameraAR({
       : null;
   const inView = !!target && !blocked.some((b) => contains(b, target));
   const warning =
-    !mapMode && o?.accuracy !== undefined && o.accuracy > 25
+    !mapMode && (o?.unstable || (o?.accuracy ?? 0) > 25)
       ? "Low compass accuracy · move away from metal"
       : !mapMode && declination === null
         ? "True-north correction unavailable"
@@ -481,6 +531,9 @@ export default function CameraAR({
       aria-label="SkyViewer"
       data-night={active && night}
       data-ready={ready}
+      data-sighting={sighting}
+      data-alignment={alignment.target ?? (alignment.yaw ? "manual" : "auto")}
+      data-lens={alignment.lens ?? DEFAULT_LENS}
       data-minimal={minimal}
       data-declination={declination ?? "unavailable"}
       data-mode={mapMode ? "map" : "ar"}
@@ -541,7 +594,9 @@ export default function CameraAR({
         className="ar-video"
         aria-label="Live rear camera"
         aria-hidden={!active || mapMode}
-        style={{ transform: "scale(" + view.zoom + ")" }}
+        style={{
+          transform: "scale(" + (panel === "lens" ? 1 : view.zoom) + ")",
+        }}
         onPlaying={() => {
           updateVideoSize();
           setVideoReady(true);
@@ -585,6 +640,13 @@ export default function CameraAR({
           else if (minimal) setMinimal(false);
         }}
       />
+      {sighting && (
+        <div
+          className="sight-ring"
+          aria-hidden="true"
+          style={{ left: mark.x, top: mark.y }}
+        />
+      )}
       {!active && <StartupSky />}
       {minimal && (
         <button
@@ -597,7 +659,11 @@ export default function CameraAR({
           Show controls
         </button>
       )}
-      <header className="ar-header" hidden={minimal} data-chart-control>
+      <header
+        className="ar-header"
+        hidden={minimal || sighting}
+        data-chart-control
+      >
         <span>
           {!active ? (
             <img src="./favicon.svg" alt="" width="30" height="30" />
@@ -678,7 +744,7 @@ export default function CameraAR({
           onChangeLocation={() => onChangeLocation()}
         />
       )}
-      {active && !minimal && (
+      {active && !minimal && !sighting && (
         <>
           <div className="ar-status" data-chart-control>
             <span>{stage}</span>
@@ -712,10 +778,17 @@ export default function CameraAR({
               <div className="ar-accuracy">
                 {mapMode
                   ? "Drag or pinch · not camera-aligned"
-                  : "Approximate alignment" +
-                    (correction
-                      ? " · " + (correction > 0 ? "+" : "") + correction + "°"
-                      : "")}
+                  : o && (
+                      <>
+                        {anchor
+                          ? "Aligned to " +
+                            (anchor.kind === "moon" ? "the Moon" : anchor.name)
+                          : alignment.yaw
+                            ? "Manual heading"
+                            : "Approximate"}{" "}
+                        · {compassStatus(o)}
+                      </>
+                    )}
                 {warning && <em>{warning}</em>}
               </div>
             )}
@@ -842,6 +915,11 @@ export default function CameraAR({
                       heading={heading}
                       map={mapMode}
                       inView={inView}
+                      onAlign={
+                        !mapMode && canAlign(chosen, sun)
+                          ? () => beginSight(chosen.id)
+                          : undefined
+                      }
                       onInfo={() => setPanel("information")}
                       onClear={() => setSelected(undefined)}
                       onCenter={() => nav.aim(chosen.azimuth, chosen.altitude)}
@@ -885,6 +963,18 @@ export default function CameraAR({
                   <Search size={18} />
                   Find an object
                 </button>
+                {!mapMode && ready && (
+                  <button
+                    className="ar-icon align-trigger"
+                    data-opens="alignment"
+                    aria-label="Camera alignment"
+                    title="Camera alignment"
+                    onClick={() => setPanel("alignment")}
+                  >
+                    <ScanLine />
+                    <span>Align</span>
+                  </button>
+                )}
                 {mapMode && (
                   <button
                     className="ar-icon"
@@ -928,9 +1018,9 @@ export default function CameraAR({
       )}
       {panel && (
         <div
-          className="sheet-backdrop"
+          className={"sheet-backdrop" + (sighting ? " sight-backdrop" : "")}
           onClick={(e) => {
-            if (e.target === e.currentTarget) setPanel(null);
+            if (!sighting && e.target === e.currentTarget) setPanel(null);
           }}
         >
           <div
@@ -949,12 +1039,38 @@ export default function CameraAR({
                 <X size={19} />
               </button>
             </div>
+            {isCalibration(panel) && ready && o && base && attitude && (
+              <CameraAlignment
+                panel={panel}
+                pose={o}
+                objects={objects}
+                selected={selected}
+                alignment={alignment}
+                target={anchor}
+                base={base}
+                attitude={attitude}
+                size={size}
+                video={{ width: videoWidth, height: videoHeight }}
+                onChoose={beginSight}
+                onMeasure={() => setPanel("lens")}
+                onApply={(next) => {
+                  setAlignment(next);
+                  setPanel("result");
+                }}
+                onClose={() => setPanel(null)}
+                onReset={() => setAlignment(automatic)}
+                onRetry={() => {
+                  setPanel(null);
+                  void session.retryMotion();
+                }}
+              />
+            )}
             {panel === "help" && (
               <>
                 <p>
                   {mapMode
                     ? "Drag or use the arrow keys to explore. Pinch or use + and − to zoom. Tap a star or label for details. The compass or Home key resets the map to north. Press / to search. The clock previews another time."
-                    : "Point your phone to explore. Pinch to zoom the camera and labels together. Switch to Map to drag the sky by hand."}
+                    : "Point your phone to explore. Tap Align to match a bright object you recognize. Pinch to zoom the camera and labels together. Switch to Map to drag the sky by hand."}
                 </p>
                 <AccessHelp />
                 {session.status === "active" && (
@@ -982,8 +1098,10 @@ export default function CameraAR({
                 onChangeLocation={editPlace}
                 example={!!exitExample}
                 onSwitch={mapMode ? start : browse}
-                correction={correction}
-                setCorrection={setCorrection}
+                correction={alignment.yaw}
+                setCorrection={(yaw) =>
+                  setAlignment({ yaw, tilt: 0, lens: alignment.lens })
+                }
               />
             )}
             {panel === "information" && chosen && (

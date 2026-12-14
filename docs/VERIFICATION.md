@@ -55,7 +55,7 @@ for initial published-page captures (before the regression fixes).
 The interactive map does not depend on sensors. Experimental compass behavior
 has not been verified against real physical iOS or Android devices. Camera AR is now available as an experimental calculated overlay. Before
 promoting physical alignment accuracy, complete these checks and the
-[full camera field-test matrix](CAMERA_AR.md#verification-and-remaining-gate):
+[full camera field-test matrix](CAMERA_AR.md#verification):
 
 - iPhone Safari on HTTPS: allow and decline motion permission, then reload.
 - Android Chrome on HTTPS: verify absolute heading is available and falls back
