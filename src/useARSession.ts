@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { normalizeOrientation, type OrientationReading, type OrientationSample } from "./compass";
+import { watchOrientation } from "./watchOrientation";
+import type { TrackedPose } from "./tracking";
 import { motionPermission, requestMotion } from "./permissions";
 import { issueText, type IssueCode } from "./messages";
-export type AROrientation = OrientationSample;
+export type AROrientation = TrackedPose;
 export type ARSession = {
   status: "idle" | "starting" | "active" | "paused" | "error";
   phase: "idle" | "motion" | "location" | "camera";
@@ -29,6 +30,7 @@ export function useARSession(): ARSession {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const motionRetryBusy = useRef(false);
   const sampleRevision = useRef(0);
+  const tracking = useRef<ReturnType<typeof watchOrientation> | null>(null);
   const clear = useCallback(() => {
     if (timer.current) clearTimeout(timer.current); timer.current = null;
     cleanup.current(); cleanup.current = () => {};
@@ -57,6 +59,7 @@ export function useARSession(): ARSession {
     const token = generation.current, revision = sampleRevision.current;
     // A previous timer must not invalidate the grant while its new prompt is open.
     if (timer.current) clearTimeout(timer.current); timer.current = null;
+    tracking.current?.reset();
     motionPermission.invalidate(); setIssue(null); setOrientation(null);
     try {
       const result = await requestMotion(); // request runs in this click stack.
@@ -64,7 +67,10 @@ export function useARSession(): ARSession {
       if (result !== "granted") { setIssue("motion-denied"); setOrientation(null); }
       // The browser can deliver a pose before its permission promise settles.
       // Do not time out that valid stationary pose eight seconds later.
-      else if (sampleRevision.current === revision) awaitSensors(token);
+      else {
+        tracking.current?.grant();
+        if (sampleRevision.current === revision) awaitSensors(token);
+      }
     } catch {
       if (mounted.current && token === generation.current) { setIssue("motion-denied"); setOrientation(null); }
     } finally { if (token === generation.current) motionRetryBusy.current = false; }
@@ -85,35 +91,26 @@ export function useARSession(): ARSession {
     // First request before any await; later starts reuse only the live-document grant.
     setPhase("motion");
     const permission = requestMotion();
-    let frame = 0, hasSample = false, lastNorth = -Infinity;
-    let pending: AROrientation | null = null;
-    const handleOrientation = (event: Event) => {
-      if (!current()) return;
-      const sample = normalizeOrientation(event as unknown as OrientationReading);
-      if (!sample) return;
-      const now = performance.now();
-      if (!sample.absolute && now - lastNorth < 1500) return;
-      if (sample.absolute) lastNorth = now;
+    let hasSample = false;
+    const watcher = watchOrientation(() => {
       hasSample = true; sampleRevision.current++;
       if (timer.current) clearTimeout(timer.current); timer.current = null;
-      pending = sample;
-      if (!frame) frame = requestAnimationFrame(() => {
-        frame = 0;
-        if (current()) { setOrientation(pending); setIssue(null); }
-      });
-    };
-    window.addEventListener("deviceorientation", handleOrientation);
-    window.addEventListener("deviceorientationabsolute", handleOrientation);
+    }, pose => {
+      if (!current()) return;
+      setOrientation(pose);
+      setIssue(pose ? null : "motion-frozen");
+    });
+    tracking.current = watcher;
     const sensorCleanup = () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("deviceorientation", handleOrientation);
-      window.removeEventListener("deviceorientationabsolute", handleOrientation);
+      watcher.stop();
+      tracking.current = null;
     };
     cleanup.current = sensorCleanup;
     try {
       const result = await permission;
       if (!current()) return;
       if (result !== "granted") { fail("motion-denied"); return; }
+      watcher.grant();
     } catch { fail("motion-denied"); return; }
     // Sequence prompts. A denied motion/location request never opens a camera.
     if (prepare) {

@@ -96,7 +96,7 @@ export default function SkyDisplay({
       {!mapMode && (
         <>
           <label>
-            Heading adjustment <strong>{correction}°</strong>
+            Heading adjustment <strong>{Number(correction.toFixed(1))}°</strong>
             <input
               aria-label="Heading adjustment"
               type="range"
@@ -109,6 +109,7 @@ export default function SkyDisplay({
           <p className="ar-small">
             If a known object appears off to one side, adjust the compass
             heading for this session. Positive angles turn the view clockwise.
+            This replaces any object alignment.
           </p>
           <button className="secondary-button" onClick={() => setCorrection(0)}>
             Reset heading

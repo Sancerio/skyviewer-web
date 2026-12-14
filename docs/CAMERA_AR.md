@@ -1,6 +1,6 @@
 # Camera AR: operation and verification
 
-Updated 2026-12-13. This document and [PERMISSIONS.md](PERMISSIONS.md) supersede
+Updated 2026-12-14. This document and [PERMISSIONS.md](PERMISSIONS.md) supersede
 older manual-calibration, always-reset, continuous-GPS-watch and camera-only
 interface descriptions in historical scope/verification files.
 
@@ -38,6 +38,28 @@ The map opens on a bright object above the horizon when one is available. Switch
 
 The public `#adelaide` example starts in a map preview at 22:00 Adelaide time on December 13, 2026 (11:30 UTC), centered on Rigel. Its clock displays that instant in the device time zone. It makes no automatic hardware requests. **Your sky** exits the example and reloads personal settings. Search terms and personal coordinates are never added to the URL.
 
+## Checking the camera against the sky
+
+Start with the correct observing place and the current clock. The main camera
+dock offers **Align**. For a suitable object you are already following, use
+**Align** on its target card. The picker lists up to five bright objects,
+giving priority to the selected object and the Moon. It skips the Sun, nearby
+targets within 30° when the Sun is up, objects outside 8–78° altitude and
+objects fainter than magnitude 2.5. These limits avoid poor reference geometry
+near the horizon and zenith. They do not predict cloud cover or visibility.
+
+1. Identify the real object first. The overlay disappears so it cannot be mistaken for the reference. Center the object in the ring, hold still and tap **Align**. This measures yaw and elevation offsets at the camera center. SkyViewer rejects corrections exceeding 45° horizontally or 8° vertically. It does not analyze camera frames.
+2. For edge accuracy, **Measure lens width** temporarily shows the camera at 1×. Tilt down in portrait or pan right in landscape to place the same object in the off-center ring. **Set lens width** fits the long-edge field of view using that sightline, the video dimensions and the visible crop. A centered reference alone cannot determine the lens. The fit rejects inconsistent directions and widths outside 35–125°. It cannot remove optical distortion, lens switching or camera stabilization effects.
+3. Open **Align** and select another well-separated bright object. With the second object centered, record **Label to center**. This is the angular separation between the calculated direction and the camera center, conditional on the user aiming correctly. Close without applying a change to keep the original fit. Repeat at different elevations and screen orientations.
+4. Use **Reset alignment and lens** in **Align** to return to automatic tracking. The manual heading slider replaces a pointing adjustment and keeps the measured lens. Neither adjustment is stored. A new stream, observing place or orientation reference clears the solution.
+
+The compass reading describes heading only. When the phone supplies a
+compass accuracy estimate, the HUD rounds it up to whole degrees. Other
+phones show that an estimate is unavailable. A reported error above 25°,
+a sudden jump, sustained magnetic disagreement, movement or stale readings
+can temporarily block a sighting. Step away from nearby metal and magnetic
+accessories and check again.
+
 ## Modules
 
 - `useARSession.ts`: camera lifecycle, sequential startup stages, synchronous
@@ -55,6 +77,8 @@ The public `#adelaide` example starts in a map preview at 22:00 Adelaide time on
   information/display/help sheets and labelled map fallback.
 - `compass.ts`: iPhone `webkitCompassHeading` and Android absolute events;
   rejects invalid angles and invalid compass references.
+- `tracking.ts` and `watchOrientation.ts` smooth the rear-camera basis, monitor motion and stop listeners and timers with the camera.
+- `alignment.ts` and `CameraAlignment.tsx` implement guided sights, optical scale measurement and verification.
 - `declination.ts`: offline degree/order 12 WMM2025 magnetic-to-true-north
   correction with 12 published NOAA reference fixtures. No external location API.
 - `orientation.ts`: W3C Z-X-Y to east/north/up, rear-camera perspective,
@@ -73,20 +97,29 @@ objects are projected through the full device attitude. Below-horizon targets
 are explained, not moved into view. Faint-star density is remembered locally.
 Labels may be suppressed for overlap, but underlying object markers remain.
 
-Valid stationary poses are retained. The first missing pose times out with a
-motion-specific action. Absolute/relative readings are not interchangeable;
+A quiet phone retains its last pose. After four seconds without a fresh
+reading the HUD asks for movement and blocks new measurements. If the
+browser also delivers rotation rates under the granted motion permission,
+sustained rotation without orientation changes suppresses the overlay.
+A fresh direction restores tracking. A silent orientation stream alone
+cannot distinguish a stationary phone from a frozen one. The first missing
+pose times out with a motion-specific action. Absolute/relative readings are not interchangeable;
 relative-only yaw cannot establish north. Camera mute/playback failure prevents
 an apparently live aligned overlay until capture/preview resumes.
 
 Video, canvas and controls have explicit stacking layers. Canvas backing size is
 changed only for viewport/DPR changes, not every pose update. Sensor events are
-coalesced with animation frames. These are application optimizations, not an
+coalesced with animation frames. The filter interpolates the orthonormal
+camera frame, with stronger smoothing at rest and a faster response on turns.
+WebKit relative yaw follows motion between magnetic fixes. An object sighting
+pins the compass offset for this continuous reference. Gyro drift and local
+interference can still require another sighting. These are application optimizations, not an
 assertion of measured physical-device frame rate.
 
 Markers are enlarged for readability. Moon phase and Saturn rings are illustrated,
 not resolved camera imagery. Geometric positions omit refraction, terrain,
-extinction and light pollution; stars omit proper motion. Lens FOV is estimated
-at 65 degrees along the long edge and adjusted for cropping. WMM2025 covers
+extinction and light pollution; stars omit proper motion. The default 65° long-edge field of view is an estimate until measured. Both
+paths account for cropping and digital zoom. WMM2025 covers
 2025–2029 and does not correct local magnetic interference. Outside validity or
 at unavailable polar/weak fields, the UI reports no true-north correction.
 
@@ -111,6 +144,14 @@ sensors, video mute/denial, location edits and page lifecycle.
 
 Screenshots are **synthetic UI evidence**. They cannot establish physical iPhone
 permission persistence or camera-to-sky alignment.
+
+For a reproducible synthetic benchmark run
+`SKY_METRICS=1 npm test -- src/tracking.test.ts --reporter=verbose`.
+The stationary test injects deterministic oscillations in yaw and tilt at
+30, 60 and 120 Hz. The pan test measures angular delay after the first
+250 ms of a 60°/second turn. Neither measures camera latency, compass bias
+or actual phone performance. Browser tests separately use a simulated camera
+with biased pointing and a known lens, then check a second sky direction.
 
 Before claiming optical accuracy, test actual iPhone Safari and Android Chrome
 outdoors over HTTPS. Record device/browser, UTC, observer place and angular

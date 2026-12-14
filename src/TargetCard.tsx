@@ -13,6 +13,7 @@ export default function TargetCard({
   map,
   onClear,
   onInfo,
+  onAlign,
   onCenter,
   onPreview,
 }: {
@@ -24,6 +25,7 @@ export default function TargetCard({
   map: boolean;
   onClear: () => void;
   onInfo: () => void;
+  onAlign?: () => void;
   onCenter: () => void;
   onPreview: (date: Date) => void;
 }) {
@@ -94,6 +96,11 @@ export default function TargetCard({
           <button onClick={onCenter}>
             <Crosshair size={16} />
             Center
+          </button>
+        )}
+        {onAlign && (
+          <button data-opens="sight" onClick={onAlign}>
+            Align
           </button>
         )}
         <button data-opens="information" onClick={onInfo}>
