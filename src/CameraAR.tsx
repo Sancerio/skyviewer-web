@@ -650,6 +650,11 @@ export default function CameraAR({
         aria-hidden={!active || !!panel}
         tabIndex={mapMode && !panel ? 0 : -1}
         {...nav.events}
+        // Pointer-up can open a sheet beneath the finger. Suppress the
+        // follow-up touch click so it cannot activate a newly mounted row.
+        onTouchEnd={(e) => {
+          if (e.cancelable) e.preventDefault();
+        }}
         onPointerMove={(e) => {
           nav.events.onPointerMove(e);
           if (!mapMode || e.pointerType !== "mouse") return;
