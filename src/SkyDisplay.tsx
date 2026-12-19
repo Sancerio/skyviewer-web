@@ -4,6 +4,7 @@ import type { ObserverState } from "./useObserver";
 
 type Settings = {
   lines: boolean;
+  galaxy: boolean;
   labels: boolean;
   night: boolean;
   magnitudeLimit: number;
@@ -54,6 +55,16 @@ export default function SkyDisplay({
           onChange={(e) => onChange({ ...display, labels: e.target.checked })}
         />
       </label>
+      {mapMode && (
+        <label className="switch-line">
+          Milky Way background
+          <input
+            type="checkbox"
+            checked={display.galaxy}
+            onChange={(e) => onChange({ ...display, galaxy: e.target.checked })}
+          />
+        </label>
+      )}
       <label className="switch-line">
         Red night mode
         <input

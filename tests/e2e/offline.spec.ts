@@ -23,6 +23,7 @@ test("cold offline launch includes city search, star search and the story previe
   await offline.getByLabel("Search cities and countries").fill("Oman");
   await offline.locator(".place-results button").first().click();
   await expect(offline.locator(".ar-status")).toContainText("Muscat");
+  await expect(offline.locator(".map-background canvas")).toBeVisible();
   await offline.getByRole("button", { name: "Find an object" }).click();
   await offline.getByLabel("Search sky objects").fill("Sirius");
   await expect(offline.locator(".ar-results button").first()).toContainText(
@@ -59,6 +60,8 @@ test("install prompt is user initiated and offline cache excludes unrelated URLs
   });
   expect(keys).toContain("/icon-192.png");
   expect(keys).toContain("/icon-512.png");
+  for (const name of ["milkyway-", "twilight-", "newsreader-"])
+    expect(keys.some((k) => k.includes(name))).toBe(true);
   expect(keys.some((k) => k.includes("places-"))).toBe(true);
   expect(
     keys.every(

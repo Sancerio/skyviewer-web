@@ -31,6 +31,8 @@ import { contains, hitTest, targetDirection } from "./chart";
 import { zoomFov } from "./navigation";
 import { useSkyNavigation } from "./useSkyNavigation";
 import { useSkyChart } from "./useSkyChart";
+import BearingScale from "./BearingScale";
+import MapBackground from "./MapBackground";
 import Startup from "./Startup";
 import StartupSky, { exampleTime } from "./StartupSky";
 import SkySearch from "./SkySearch";
@@ -110,6 +112,7 @@ export default function CameraAR({
     );
   const [display, setDisplay] = useState(() => ({
     lines: true,
+    galaxy: true,
     labels: true,
     night: false,
     magnitudeLimit: exitExample ? 6 : readPreferences().magnitudeLimit,
@@ -118,6 +121,12 @@ export default function CameraAR({
   const [returning, setReturning] = useState(() => readPreferences().onboarded);
   const [mapMode, setMapMode] = useState(!!exitExample);
   const [minimal, setMinimal] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  function openSearch(term = "") {
+    setSearchTerm(term);
+    setMinimal(false);
+    setPanel("search");
+  }
   const openSky = useRef(!!exitExample);
   const [alignment, setAlignment] = useState<Alignment>(automatic);
   const [sightId, setSightId] = useState<string>();
@@ -310,13 +319,7 @@ export default function CameraAR({
     : attitude
       ? pointing(attitude)
       : { azimuth: 0, altitude: 0 };
-  const {
-    nearest,
-    projected,
-    labels: labelBoxes,
-    sun,
-    blocked,
-  } = useSkyChart(
+  const { nearest, projected, hits, sun, blocked } = useSkyChart(
     canvas,
     size,
     date,
@@ -329,6 +332,7 @@ export default function CameraAR({
     magnitudeLimit,
     lines,
     labels,
+    mapMode,
     [active, mapMode, panel, selected, ready, !!preview, minimal].join("/"),
   );
   useEffect(() => {
@@ -342,7 +346,12 @@ export default function CameraAR({
     openSky.current = false;
     const first = chosen ?? openingObject(objects, magnitudeLimit);
     if (first && first.altitude >= 0)
-      nav.aim(first.azimuth, first.altitude, chosen ? 1.6 : 1, false);
+      nav.aim(
+        first.azimuth,
+        first.altitude,
+        chosen && size.width < 760 ? 1.6 : 1,
+        false,
+      );
   }, [ready, mapMode, objects, size.width, chosen, magnitudeLimit]);
   useEffect(() => {
     if (mapMode && !panel && (!exitExample || minimal))
@@ -545,8 +554,7 @@ export default function CameraAR({
         if (!panel && active && !e.altKey && !e.metaKey && !e.ctrlKey) {
           if (e.key === "/" && location) {
             e.preventDefault();
-            setMinimal(false);
-            setPanel("search");
+            openSearch();
             return;
           }
           if (mapMode && ready && e.key === "Home") {
@@ -621,6 +629,16 @@ export default function CameraAR({
           if (session.stream) setPlaybackError(true);
         }}
       />
+      {mapMode && location && attitude && (
+        <MapBackground
+          size={size}
+          date={date}
+          site={location}
+          view={attitude}
+          fov={fov}
+          showGalaxy={display.galaxy}
+        />
+      )}
       <canvas
         ref={canvas}
         className="ar-canvas"
@@ -632,10 +650,24 @@ export default function CameraAR({
         aria-hidden={!active || !!panel}
         tabIndex={mapMode && !panel ? 0 : -1}
         {...nav.events}
+        onPointerMove={(e) => {
+          nav.events.onPointerMove(e);
+          if (!mapMode || e.pointerType !== "mouse") return;
+          const { labels, titles } = hits.current;
+          const point = { x: e.clientX, y: e.clientY };
+          const overObject =
+            !e.buttons &&
+            (titles.some((box) => contains(box, point)) ||
+              hitTest(point, projected, labels, selected));
+          e.currentTarget.style.cursor = overObject ? "pointer" : "";
+        }}
         onPointerUp={(e) => {
           const point = nav.up(e);
           if (!point) return;
-          const hit = hitTest(point, projected, labelBoxes.current, selected);
+          const { labels, titles } = hits.current;
+          const figure = titles.find((box) => contains(box, point));
+          if (figure) return openSearch(figure.name);
+          const hit = hitTest(point, projected, labels, selected);
           if (hit) inspect(hit);
           else if (minimal) setMinimal(false);
         }}
@@ -747,7 +779,10 @@ export default function CameraAR({
       {active && !minimal && !sighting && (
         <>
           <div className="ar-status" data-chart-control>
-            <span>{stage}</span>
+            <span className="pointing" data-chart-control>
+              {stage}
+            </span>
+            {mapMode && ready && <BearingScale heading={heading} />}
             <button
               disabled={!!panel}
               onClick={(e) => {
@@ -776,19 +811,24 @@ export default function CameraAR({
             </button>
             {!panel && !problem && !waiting && (
               <div className="ar-accuracy">
-                {mapMode
-                  ? "Drag or pinch · not camera-aligned"
-                  : o && (
-                      <>
-                        {anchor
-                          ? "Aligned to " +
-                            (anchor.kind === "moon" ? "the Moon" : anchor.name)
-                          : alignment.yaw
-                            ? "Manual heading"
-                            : "Approximate"}{" "}
-                        · {compassStatus(o)}
-                      </>
-                    )}
+                {mapMode ? (
+                  <>
+                    <span className="map-gesture">Drag to explore · </span>not
+                    camera-aligned
+                  </>
+                ) : (
+                  o && (
+                    <>
+                      {anchor
+                        ? "Aligned to " +
+                          (anchor.kind === "moon" ? "the Moon" : anchor.name)
+                        : alignment.yaw
+                          ? "Manual heading"
+                          : "Approximate"}{" "}
+                      · {compassStatus(o)}
+                    </>
+                  )
+                )}
                 {warning && <em>{warning}</em>}
               </div>
             )}
@@ -807,7 +847,7 @@ export default function CameraAR({
               <span>N</span>
             </button>
           )}
-          {!panel && ready && (
+          {!panel && ready && (!mapMode || !inView) && (
             <div className="ar-reticle" aria-hidden="true">
               <Crosshair size={34} />
             </div>
@@ -897,16 +937,39 @@ export default function CameraAR({
           {!panel && (
             <div className="sky-dock" data-chart-control>
               {preview && (
-                <button
-                  data-chart-control
-                  className="return-now"
-                  onClick={() => changeTime(null)}
-                >
-                  Return to now
-                </button>
+                <div className="preview-steps" data-chart-control>
+                  {[-1, 0, 1].map((step) => {
+                    const next = new Date(preview.getTime() + step * 3600000);
+                    if (!step)
+                      return (
+                        <button
+                          key={step}
+                          className="return-now"
+                          onClick={() => changeTime(null)}
+                        >
+                          Return to now
+                        </button>
+                      );
+                    const name = step < 0 ? "Previous hour" : "Next hour";
+                    return (
+                      <button
+                        key={step}
+                        className="ar-icon"
+                        title={name}
+                        aria-label={name}
+                        disabled={
+                          next.getFullYear() < 1900 || next.getFullYear() > 2100
+                        }
+                        onClick={() => changeTime(next)}
+                      >
+                        {step < 0 ? "−1h" : "+1h"}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
               {ready && !problem && (
-                <div className="ar-bottom">
+                <div className="ar-bottom" data-chart-control>
                   {chosen && location ? (
                     <TargetCard
                       object={chosen}
@@ -929,7 +992,11 @@ export default function CameraAR({
                     <div className="ar-nearby">
                       {nearest.length ? (
                         nearest.map(({ object: s }) => (
-                          <button key={s.id} onClick={() => inspect(s)}>
+                          <button
+                            key={s.id}
+                            onClick={() => inspect(s)}
+                            title={s.name}
+                          >
                             {s.name}
                             <small>
                               {s.kind === "star"
@@ -958,10 +1025,10 @@ export default function CameraAR({
                   title="Find an object (/)"
                   aria-label="Find an object"
                   disabled={!location}
-                  onClick={() => setPanel("search")}
+                  onClick={() => openSearch()}
                 >
                   <Search size={18} />
-                  Find an object
+                  Find an object<kbd aria-hidden="true">/</kbd>
                 </button>
                 {!mapMode && ready && (
                   <button
@@ -1069,7 +1136,7 @@ export default function CameraAR({
               <>
                 <p>
                   {mapMode
-                    ? "Drag or use the arrow keys to explore. Pinch or use + and − to zoom. Tap a star or label for details. The compass or Home key resets the map to north. Press / to search. The clock previews another time."
+                    ? "Drag or use the arrow keys to explore. Pinch or use + and − to zoom. Tap a star for details or a constellation name to browse its stars. The compass or Home key resets the map to north. Press / to search. The clock previews another time."
                     : "Point your phone to explore. Tap Align to match a bright object you recognize. Pinch to zoom the camera and labels together. Switch to Map to drag the sky by hand."}
                 </p>
                 <AccessHelp />
@@ -1086,7 +1153,11 @@ export default function CameraAR({
               </>
             )}
             {panel === "search" && (
-              <SkySearch objects={objects} onPick={pick} />
+              <SkySearch
+                objects={objects}
+                onPick={pick}
+                initialQuery={searchTerm}
+              />
             )}
             {panel === "time" && <SkyTime date={date} onChange={changeTime} />}
             {panel === "display" && (

@@ -15,7 +15,6 @@ import {
   prepareStars,
   projectStars,
   nearestStars,
-  type Label,
   type Box,
 } from "./chart";
 
@@ -32,9 +31,10 @@ export function useSkyChart(
   limit: number,
   lines: boolean,
   showLabels: boolean,
+  map: boolean,
   layout: string,
 ) {
-  const labels = useRef<Label[]>([]);
+  const hits = useRef<ReturnType<typeof drawAR>>({ labels: [], titles: [] });
   const [blocked, setBlocked] = useState<Box[]>([]);
   useLayoutEffect(() => {
     const root = canvas.current?.parentElement;
@@ -93,7 +93,7 @@ export function useSkyChart(
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size.width, size.height);
-    labels.current = attitude
+    hits.current = attitude
       ? drawAR(
           ctx,
           projected,
@@ -108,8 +108,9 @@ export function useSkyChart(
           blocked,
           showLabels,
           zoom,
+          map,
         )
-      : [];
+      : { labels: [], titles: [] };
   }, [
     canvas,
     attitude,
@@ -123,6 +124,7 @@ export function useSkyChart(
     blocked,
     showLabels,
     zoom,
+    map,
   ]);
-  return { nearest, projected, labels, sun, blocked };
+  return { nearest, projected, hits, sun, blocked };
 }

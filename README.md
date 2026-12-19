@@ -11,24 +11,27 @@ Free and open source. No install or account required.
 - **Find objects** by name, constellation or HIP number. Filter to objects above the horizon, then follow the arrow or center the map.
 - **Point your phone** to use automatic location and compass alignment on supported devices.
 - **Browse by city** without camera, motion or GPS access. Search over 7,000 places by city or country. Pinch to zoom, drag to pan and tap a marker or label.
-- **Plan ahead** with the map clock. Choose a date and time. For a target below the horizon, try the suggested preview. Times use your device’s time zone.
+- **Plan ahead** with the map clock. Choose a date and time. For a target below the horizon, try the suggested preview. Step through the preview an hour at a time or return to now. Times use your device’s time zone.
 
 AR needs a rear camera, motion sensors and HTTPS. Labels show calculated positions,
 not image recognition or visibility forecasts. **Outdoor iPhone/Android alignment
-accuracy is not yet verified.** No satellites, deep-sky images or telescope control.
+accuracy is not yet verified.** The Milky Way is an optional background layer.
+The app does not track satellites or control telescopes.
 
 ## See it in use
 
-| Explore the map                                                                                              | Find the Moon                                                                                 | Preview a later time                                                                                                        |
-| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/media/map-mobile.jpg" width="240" alt="Sky map with constellation figures and zoom controls"> | <img src="docs/media/target-mobile.jpg" width="240" alt="Moon centered in the Singapore sky"> | <img src="docs/media/preview-mobile.jpg" width="240" alt="Preview of Sirius above the horizon with a Return to now action"> |
+[![Rigel and the stars of Orion over Adelaide](docs/media/sky-orion-desktop.jpg)](https://sancerio.github.io/skyviewer-web/#adelaide)
 
-[Watch the 17-second walkthrough](docs/media/skyviewer-navigation.mp4) · [Desktop map](docs/media/map-desktop.jpg) · [Landscape](docs/media/map-landscape.jpg) · [Capture details and earlier walkthrough](docs/media/README.md)
+| Explore the map                                                                                                            | Find the Moon                                                                                                         | Preview another hour                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/media/sky-map-mobile.jpg" width="240" alt="Sky map showing the stars of Perseus and the northeast horizon"> | <img src="docs/media/sky-moon-mobile.jpg" width="240" alt="The Moon centered above the western horizon in Singapore"> | <img src="docs/media/sky-orion-mobile.jpg" width="240" alt="Rigel selected with controls to step back or forward an hour"> |
+
+[Welcome screen](docs/media/sky-welcome-desktop.jpg) · [Earlier 17-second walkthrough](docs/media/skyviewer-navigation.mp4) · [Capture details](docs/media/README.md)
 
 ## Get started
 
 1. Tap **Start stargazing** on a phone to identify stars through the camera. For the interactive map, choose **Explore without camera**, then pick a city or enter coordinates. Desktop browsers put the map first.
-2. Use **Find an object** or tap a name in the sky. The compass resets your view to north. In **Sky display**, try City, Suburbs or Dark sky for different star densities. On desktop, use / to search, arrow keys to pan, the wheel or +/− to zoom, 0 to reset zoom and Home to face north.
+2. Use **Find an object** or tap a star for details. Tap a constellation name on the map to browse its stars. The compass resets your view to north. In **Sky display**, toggle the Milky Way or try City, Suburbs or Dark sky for different star densities. On desktop, use / to search, arrow keys to pan, the wheel or +/− to zoom, 0 to reset zoom and Home to face north.
 3. Tap **Map** to stop the camera and pan by hand. **Camera** always returns to the current time. Close the view to stop. Backgrounding or locking your phone also stops capture. Tap **Resume stargazing** to continue.
 
 Returning visitors see **Open camera**. iPhone Home Screen launches may still ask

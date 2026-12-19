@@ -70,24 +70,22 @@ export default function Startup({
             ? "WELCOME BACK"
             : mapFirst
               ? "INTERACTIVE STAR MAP"
-              : "EXPLORE THE NIGHT SKY"}
+              : "SKY MAP & CAMERA"}
       </span>
       <h2>
         {paused ? (
           "Ready to look up again?"
         ) : mapFirst ? (
           <>
-            Explore the sky
+            Explore the
             <br />
-            <span>from anywhere.</span>
+            <span>night sky.</span>
           </>
         ) : returning ? (
           "Your sky is waiting."
         ) : (
           <>
-            Point your phone.
-            <br />
-            <span>Discover your sky.</span>
+            Discover <span>your sky.</span>
           </>
         )}
       </h2>
@@ -95,8 +93,8 @@ export default function Startup({
         {paused
           ? "We turned the camera off while you were away. Your place and display choices are still here. Tap once to resume."
           : mapFirst
-            ? "Pick a city and click any star to learn its name."
-            : "Identify stars with your camera or explore a city’s sky on the map."}
+            ? "Choose a place and time to explore the stars, planets and constellations above it."
+            : "Point your phone to identify stars, or explore the map from any city."}
       </p>
       <div className="ar-location">
         <MapPin size={18} />
@@ -105,7 +103,7 @@ export default function Startup({
           <small>
             {location
               ? `${location.latitude.toFixed(3)}°, ${location.longitude.toFixed(3)}° · ${observer.source === "saved" ? "Saved place, not live GPS" : observer.source === "manual" ? "Chosen place" : "Latest location fix"}`
-              : "Choose a city to skip GPS"}
+              : "Or choose a city without GPS"}
           </small>
         </span>
         <button

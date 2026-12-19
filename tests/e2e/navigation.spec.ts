@@ -597,3 +597,50 @@ test("Orion demo needs no location, camera or motion request", async ({
   await expect(button(page, "Try Orion demo")).toBeVisible();
   expect(await mock(page, "order")).toEqual([]);
 });
+
+test("step through a preview, hide the galaxy and switch to an unobscured camera", async ({
+  page,
+}) => {
+  await enterMap(page);
+  const background = page.locator(".map-background canvas");
+  await expect(background).toBeVisible();
+  await button(page, "Observing time").click();
+  await page.getByLabel("Observing date and time").fill("2026-12-13T23:30");
+  await button(page, "Preview sky").click();
+  const place = page.locator(".ar-status button");
+  const before = await place.innerText();
+  await button(page, "Next hour").click();
+  await expect(place).not.toHaveText(before);
+  await button(page, "Observing time").click();
+  await expect(page.getByLabel("Observing date and time")).toHaveValue(
+    "2026-12-14T00:30",
+  );
+  await button(page, "Close observing time").click();
+  await button(page, "Previous hour").click();
+  await expect(place).toHaveText(before);
+  await button(page, "Sky display settings").click();
+  await page.getByLabel("Milky Way background").uncheck();
+  await expect(background).toHaveCount(0);
+  await page.getByLabel("Milky Way background").check();
+  await expect(background).toBeVisible();
+  await button(page, "Close display settings").click();
+  await button(page, "Return to now").click();
+  await expect(button(page, "Next hour")).toHaveCount(0);
+  expect(await mock(page, "order")).toEqual([]);
+  await button(page, "Camera").click();
+  await expect(page.locator(".map-background")).toHaveCount(0);
+  await expect(page.locator(".ar-header small")).toHaveText("LIVE");
+});
+
+test("an unavailable background never blocks the chart or search", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "serviceWorker", { value: undefined }),
+  );
+  await page.route("**/assets/milkyway-*.jpg", (route) => route.abort());
+  await enterMap(page);
+  await expect(page.locator(".map-background canvas")).toHaveCount(0);
+  await find(page, "Moon");
+  await expect(page.locator(".ar-target strong")).toHaveText("Moon");
+});

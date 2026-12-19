@@ -1,5 +1,22 @@
 # README media
 
+## December 19, 2026
+
+These captures use the production build in an isolated headless Chromium profile, with no camera, motion or GPS access. The desktop viewport was 1440 × 900 and the phone viewport was 390 × 844.
+
+1. Open the [desktop](sky-welcome-desktop.jpg) or [mobile](sky-welcome-mobile.jpg) welcome screen. The sky uses the Orion example. The landscape is decorative.
+2. Choose Singapore at 21:20 Singapore device time on December 13, 2026. The [map](sky-map-mobile.jpg) shows the northeast horizon. Search for the [Moon](sky-moon-mobile.jpg) to see the phase and selection ring.
+3. Open the Orion example on [desktop](sky-orion-desktop.jpg) or [mobile](sky-orion-mobile.jpg). The time is fixed at 22:00 Adelaide time on December 13, 2026, displayed as 19:30 in the Singapore device time zone. Select a constellation title to search its stars. Use −1h or +1h to change the observing time.
+
+The [mountain foreground](../../src/data/twilight.jpg) was generated with the built-in image generation tool and encoded as JPEG. It appears only on the welcome screen. The [Milky Way](../DATA.md#milky-way-layer) comes from NASA’s celestial map.
+
+<details>
+<summary>Landscape generation prompt</summary>
+
+Create a single wide 3:2 cinematic landscape photograph for the lower background of a stargazing app. A dark alpine mountain panorama at the very end of blue hour, photographed from a high ridge. Empty smooth dark midnight indigo sky uniformly filling the top 55% of the image, grading subtly toward muted violet, then a very thin band of dusky peach-gold afterglow near the distant horizon. Absolutely no stars, no galaxy, no moon, no sun, no text or logos, no overlays. Silhouetted layers of uneven ridges recede into fine mist, muted blue atmospheric perspective. Near the right edge, a striking jagged craggy alpine peak with faintly moonlit snow in its creases rises only to mid-height, lower lengthwise ridges lead away to a valley near the center, tiny scattered amber pinpricks of village lights far down in the valley. A dark almost black rocky foreground with a few very tiny silhouetted conifers along the bottom edge. Left half stays understated, very dark low hills and sky. Delicate natural film grain, restrained, elegant, realistic night exposure, rich dark navy blacks. The focus is stillness and depth. No people, no roads in foreground, no bright areas, no visual elements in the empty upper sky.
+
+</details>
+
 ## December 13, 2026
 
 The map, target and preview screenshots use the local production build and an isolated headless Chromium profile. The clock was fixed at December 13, 2026, 20:00 Singapore time for reproducibility. The Singapore preset supplies coordinates. No GPS, camera or motion permission was used. The views are 390 × 844, 844 × 390 and 1280 × 800 CSS pixels. Select Sirius and choose the suggested time to reproduce the preview. Return to the present and search for the Moon to reproduce the target view.

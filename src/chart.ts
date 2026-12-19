@@ -1,17 +1,31 @@
 import type { SkyObject, ConstellationLine } from "./sky";
-import { createProjector, skyVector, type Attitude } from "./orientation";
+import {
+  createProjector,
+  skyVector,
+  type Attitude,
+  type Vector3,
+} from "./orientation";
 import type { Frame, Point } from "./navigation";
 
 export type ProjectedObject = Point & { object: SkyObject };
 export type Box = Point & { w: number; h: number };
 export type Label = Box & { object: SkyObject };
 export function prepareLines(lines: ConstellationLine[]) {
-  return lines.map(({ name, points }) => ({
-    name,
-    paths: points.map((line) =>
+  return lines.map(({ name, points }) => {
+    const paths = points.map((line) =>
       line.map((p) => skyVector(p.altitude, p.azimuth)),
-    ),
-  }));
+    );
+    // Anchor the title to the whole figure. Re-centering on the currently
+    // visible vertices would make names jump as stars cross the screen edge.
+    const center: Vector3 = [0, 0, 0];
+    for (const path of paths)
+      for (const v of path) {
+        center[0] += v[0];
+        center[1] += v[1];
+        center[2] += v[2];
+      }
+    return { name, paths, center };
+  });
 }
 export function prepareStars(
   objects: SkyObject[],

@@ -1,6 +1,6 @@
 /* Keep every layer in the same viewport and optical coordinate system. */
 .ar-view {
-  --mint: #aff0dc;
+  --mint: #bcdcff;
   --soft: #adbfce;
   --line: #acc7e52b;
   --glass: rgba(9, 20, 36, 0.88);
@@ -387,12 +387,33 @@
   color: var(--mint);
   background: #8abdc512;
 }
-.return-now {
+.preview-steps {
   position: absolute;
   bottom: calc(100% + 8px);
   left: 0;
+  display: flex;
+  align-items: center;
   color: #ffe1ab;
-  background: #192337;
+  border: 1px solid #eec48c59;
+  border-radius: 26px;
+  background: #161b30f0;
+  font-variant-numeric: tabular-nums;
+}
+.preview-steps button {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+  backdrop-filter: none;
+}
+.preview-steps .return-now {
+  padding-inline: 10px;
+  background: #eeb67014;
+}
+.preview-steps .ar-icon {
+  width: 50px;
+  font-size: 13px;
+  font-weight: 600;
 }
 .sheet-backdrop {
   position: absolute;
@@ -674,9 +695,10 @@
 }
 .ar-setup h2 {
   font:
-    700 clamp(30px, 8.7vw, 39px)/1.17 Manrope,
-    sans-serif;
-  margin: 12px 0 14px;
+    400 clamp(35px, 10.5vw, 51px)/1.06 Newsreader,
+    Georgia,
+    serif;
+  margin: 17px 0 10px;
   letter-spacing: -1.6px;
 }
 .ar-setup p {
@@ -761,7 +783,7 @@
 .modal-backdrop.location-picker {
   z-index: 30;
   padding: 14px;
-  --mint: #aff0dc;
+  --mint: #bcdcff;
 }
 .location-picker .modal {
   border-radius: 22px;
@@ -978,7 +1000,7 @@
   .target-buttons svg {
     display: none;
   }
-  .return-now {
+  .preview-steps {
     left: auto;
     right: 58px;
     bottom: calc(100% + 4px);
@@ -1036,7 +1058,7 @@
   .ar-accuracy em {
     display: none;
   }
-  .return-now {
+  .preview-steps {
     bottom: calc(100% + 2px);
   }
 }
@@ -1478,10 +1500,12 @@ summary:focus-visible {
 
 /* Twilight launch illustration. The live chart uses its own sky and palette. */
 .setup-view {
-  background: #050e1c;
+  background: #090e25 url("./data/twilight.jpg") 80% top / max(100%, 82.5dvh)
+    55% no-repeat;
 }
 .setup-view .startup-sky {
-  mask-image: none;
+  mix-blend-mode: screen;
+  mask-image: linear-gradient(#000 0% 29%, transparent 34%);
   opacity: 1;
 }
 .setup-view::before {
@@ -1494,9 +1518,9 @@ summary:focus-visible {
     180deg,
     #02091766,
     transparent 12%,
-    #050e1c22 23%,
-    #050e1cf5 43%,
-    #050e1c 58%
+    #050e1c08 28%,
+    #080f22e8 44%,
+    #080f22 54%
   );
 }
 .setup-view .ar-header {
@@ -1516,13 +1540,14 @@ summary:focus-visible {
   font-weight: 600;
 }
 .ar-setup h2 span {
-  color: #afe8e0;
+  color: #c7dcff;
+  font-style: italic;
 }
 .ar-setup .eyebrow {
-  color: #ffd699;
+  color: #dce6ff;
 }
 .ar-setup .ar-location {
-  background: #102136b3;
+  background: #13203b80;
   border-color: #91b5d23b;
 }
 .ar-location button {
@@ -1533,15 +1558,15 @@ summary:focus-visible {
   color: #bfd0df;
 }
 .ar-setup .primary-button {
-  background: #a8f3dd;
+  background: #c9ddff;
   box-shadow: 0 4px 28px #80efce17;
 }
 .ar-view .ar-setup .primary-button:hover {
-  background: #cafcee;
+  background: #e2eeff;
   color: #082528;
 }
 .ar-setup .secondary-button {
-  background: #122338ba;
+  background: #12233880;
 }
 .ar-setup .ar-small a {
   text-decoration: none;
@@ -1577,13 +1602,22 @@ summary:focus-visible {
   }
 }
 @media (min-width: 820px) and (min-height: 550px) {
+  .setup-view {
+    background:
+      linear-gradient(#080d26 17%, transparent 36%),
+      url("./data/twilight.jpg") center bottom / 100% 83% no-repeat,
+      #080d26;
+  }
+  .setup-view .startup-sky {
+    mask-image: linear-gradient(#000 0% 50%, transparent 67%);
+  }
   .setup-view::before {
     background: linear-gradient(
       90deg,
-      #040c1bea 0%,
-      #051125e0 25%,
-      #04102091 43%,
-      transparent 66%
+      #070c20f5,
+      #070c20df 24%,
+      #070c2066 45%,
+      transparent 70%
     );
   }
   .setup-view .ar-header {
@@ -1591,7 +1625,7 @@ summary:focus-visible {
     right: 6vw;
   }
   .ar-setup {
-    left: 6vw;
+    left: 7vw;
     bottom: calc(50% - 24px);
     transform: translateY(50%);
     background: none;
@@ -1603,9 +1637,9 @@ summary:focus-visible {
     max-height: calc(100dvh - 105px);
   }
   .ar-setup h2 {
-    font-size: clamp(36px, 4vw, 54px);
-    line-height: 1.08;
-    letter-spacing: -0.052em;
+    font-size: clamp(58px, 5.65vw, 90px);
+    line-height: 0.99;
+    letter-spacing: -0.045em;
   }
   .ar-setup > h2 + p {
     font-size: 16px;
@@ -1629,8 +1663,8 @@ summary:focus-visible {
 }
 @media (min-width: 820px) and (max-height: 735px) {
   .ar-setup h2 {
-    font-size: 36px;
-    margin: 6px 0;
+    font-size: clamp(42px, 8.5vh, 60px);
+    margin: 14px 0 8px;
   }
   .ar-setup > h2 + p {
     margin-bottom: 8px;
@@ -1981,4 +2015,343 @@ summary:focus-visible {
 .sight-check strong {
   color: #ffda98;
   font-size: 16px;
+}
+
+/* The map is an upright, projected chart. Keep these layers out of AR. */
+.map-background,
+.map-background canvas,
+.horizon-haze {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.map-background {
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 56% 110%, #182c55, transparent 73%),
+    linear-gradient(150deg, #05091b, #0a1533 65%, #101d3a);
+}
+.map-background canvas {
+  mix-blend-mode: screen;
+  opacity: 0.62;
+}
+.horizon-haze {
+  background: linear-gradient(#101a31, #080f20 10%, #040917 24%);
+}
+.horizon-haze::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: clamp(180px, 40vh, 460px);
+  background: linear-gradient(
+    transparent,
+    #32447855 47%,
+    #7c6e9770 81%,
+    #ffb28766
+  );
+}
+.ar-map-mode {
+  --glass: #0b1329d9;
+  --line: #bad7ff38;
+  --soft: #bacbe2;
+}
+.ar-map-mode .ar-header > span,
+.ar-map-mode .mode-change,
+.ar-header .try-sky {
+  color: #d3e6ff;
+}
+.ar-map-mode .ar-header strong,
+.setup-view .ar-header strong {
+  font-size: 20px;
+}
+.ar-map-mode .ar-accuracy {
+  color: #adbfd7;
+}
+.map-compass svg {
+  stroke-width: 1.8;
+}
+.ar-map-mode .ar-zoom {
+  padding: 3px;
+  border-radius: 22px;
+}
+.ar-map-mode .ar-zoom button:nth-child(2) {
+  color: #d9e7ff;
+  background: #8fb2f51a;
+  font-size: 13px;
+}
+.ar-map-mode .ar-zoom .expand-sky {
+  border-radius: 0 0 20px 20px;
+  margin-top: 4px;
+}
+.ar-map-mode .sky-dock {
+  background: linear-gradient(120deg, #17223cdb, #0a1428ed);
+  border-color: #b4cdf247;
+}
+.ar-actions .find-button {
+  color: #e2ecff;
+  background: #9bc6ff24;
+  border: 1px solid #bbd6ff26;
+}
+.find-button kbd,
+.bearing-scale {
+  display: none;
+}
+.ar-map-mode .target-buttons button:first-child {
+  color: #101a31;
+  border-color: transparent;
+  background: #cadfff;
+}
+.ar-map-mode .target-buttons button:first-child:hover {
+  background: #e2eeff;
+  color: #081322;
+}
+.ar-target small {
+  text-transform: capitalize;
+}
+.ar-map-mode .target-buttons button {
+  font-weight: 600;
+}
+.ar-actions .ar-icon,
+.ar-zoom button,
+.ar-nearby button {
+  transition: background-color 0.15s;
+}
+.ar-nearby small {
+  color: #b9cbe6;
+}
+.ar-map-mode .ar-sheet,
+.location-picker .modal {
+  background: #0c162bfa;
+  border-color: #b3cdff40;
+}
+.ar-map-mode .ar-sheet-title {
+  background: #0c162b;
+}
+.location-picker {
+  --mint: #c9ddff;
+}
+.ar-map-mode .ar-sheet-title h2,
+.location-picker .modal h2 {
+  font-size: clamp(19px, 5.2vw, 23px);
+}
+.ar-map-mode .ar-results > button:hover {
+  background: #abcaff10;
+}
+.ar-map-mode .results-caption {
+  font-size: 13px;
+}
+.ar-map-mode .sheet-display .switch-line input {
+  appearance: none;
+  background: #374763;
+  border-radius: 20px;
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  cursor: pointer;
+}
+.ar-map-mode .sheet-display .switch-line input::before {
+  content: "";
+  display: block;
+  height: 18px;
+  width: 18px;
+  border-radius: 50%;
+  background: #e5edff;
+}
+.ar-map-mode .sheet-display .switch-line input:checked {
+  background: var(--mint);
+}
+.ar-map-mode .sheet-display .switch-line input:checked::before {
+  background: #14213a;
+  margin-left: auto;
+}
+@media (forced-colors: active) {
+  .ar-map-mode .sheet-display .switch-line input {
+    appearance: auto;
+  }
+}
+@media (min-width: 960px) and (min-height: 550px) {
+  .bearing-scale {
+    position: fixed;
+    top: var(--top);
+    left: 50%;
+    display: block;
+    width: 340px;
+    height: 34px;
+    transform: translateX(-50%);
+    mask-image: linear-gradient(90deg, transparent, black 18% 82%, transparent);
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .bearing-scale i {
+    position: absolute;
+    bottom: 0;
+    width: 1px;
+    height: 5px;
+    background: #c9dbff80;
+    font-style: normal;
+  }
+  .bearing-scale i:has(b) {
+    height: 10px;
+    background: #c9dbffcb;
+  }
+  .bearing-scale b {
+    position: absolute;
+    left: 0;
+    bottom: 13px;
+    transform: translateX(-50%);
+    font-size: 11px;
+    font-weight: 500;
+    color: #c4d5ef;
+  }
+  .bearing-scale::after {
+    content: "";
+    position: absolute;
+    background: #ffda9c;
+    bottom: 0;
+    left: calc(50% - 1px);
+    height: 14px;
+    width: 2px;
+  }
+  .ar-map-mode .ar-status {
+    top: calc(var(--top) + 42px);
+    max-width: min(32%, 410px);
+  }
+  .ar-map-mode .pointing {
+    position: fixed;
+    top: calc(var(--top) + 43px);
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 14px;
+    letter-spacing: 0.25px;
+  }
+  .ar-map-mode .map-compass {
+    top: calc(49% - 156px);
+    width: 52px;
+    height: 52px;
+  }
+  .ar-map-mode .ar-zoom {
+    top: 49%;
+  }
+  .ar-map-mode .ar-zoom .expand-sky {
+    margin-top: 6px;
+  }
+  .find-button kbd {
+    display: block;
+    margin-left: auto;
+    padding: 2px 7px;
+    font:
+      500 13px "DM Sans",
+      sans-serif;
+    border: 1px solid #c1d9ff40;
+    border-radius: 6px;
+    color: #cfdef5;
+  }
+  .ar-map-mode .sheet-backdrop {
+    justify-content: flex-end;
+    align-items: center;
+    background: linear-gradient(90deg, transparent 25%, #03071166);
+  }
+  .ar-map-mode .ar-sheet {
+    width: min(420px, 44vw);
+    max-height: calc(100% - 20px);
+    padding-inline: 24px;
+  }
+  .ar-map-mode .sheet-search {
+    height: min(720px, 100%);
+  }
+}
+@media (min-width: 900px) and (min-height: 550px) {
+  .ar-map-mode .sky-dock {
+    width: min(540px, calc(100vw - 395px));
+    padding: 10px;
+  }
+  .ar-map-mode .sky-dock:has(.target-card) {
+    --dock-left: max(350px, 50vw - 270px);
+    left: var(--dock-left);
+    transform: none;
+  }
+  .ar-map-mode .ar-bottom:has(.target-card) {
+    position: absolute;
+    left: calc(var(--left) - var(--dock-left));
+    width: 300px;
+    bottom: 0;
+    padding: 12px 14px;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 21px;
+    background: #0b132af5;
+  }
+  .ar-map-mode .ar-target strong {
+    font:
+      400 26px/1.2 Newsreader,
+      Georgia,
+      serif;
+  }
+  .ar-map-mode .target-card p {
+    margin-block: 7px 12px;
+  }
+  .ar-map-mode .ar-target small {
+    font-size: 12px;
+  }
+  .ar-map-mode .preview-steps {
+    right: 0;
+    left: auto;
+  }
+}
+
+@media (max-width: 365px) {
+  .ar-map-mode .ar-header strong,
+  .setup-view .ar-header strong {
+    font-size: 16px;
+  }
+  .ar-header > span,
+  .mode-change {
+    white-space: nowrap;
+  }
+  .ar-map-mode .ar-header > span > svg {
+    display: none;
+  }
+  .ar-setup .ar-location {
+    padding: 6px 9px;
+    gap: 6px;
+  }
+  .ar-setup .ar-location strong {
+    font-size: 13px;
+  }
+  .ar-setup .ar-location small {
+    font-size: 11px;
+  }
+  .ar-map-mode .ar-status button {
+    font-size: 11px;
+    margin-block: -2px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .ar-map-mode .ar-zoom .expand-sky {
+    border-radius: 50%;
+    right: 56px;
+    margin: 0;
+  }
+  .ar-map-mode .ar-zoom {
+    padding: 0;
+  }
+  .ar-view.ar-map-mode::after {
+    height: 100px;
+  }
+  .ar-map-mode .ar-status {
+    max-width: min(56%, 400px);
+  }
+  .setup-view::before {
+    background: linear-gradient(#080f2266, #080f22ed 55%);
+  }
+}
+@media (max-height: 645px) and (orientation: portrait) {
+  .ar-setup .eyebrow {
+    display: none;
+  }
+  .setup-view .startup-sky {
+    mask-image: linear-gradient(#000 3%, transparent 25%);
+  }
 }
