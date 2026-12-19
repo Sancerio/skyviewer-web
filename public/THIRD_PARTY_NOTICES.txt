@@ -121,6 +121,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
+@fontsource/newsreader
+Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
+Distributed under the SIL Open Font License, Version 1.1, reproduced below.
+
 @fontsource/dm-sans
 Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts) DMSans-Italic[opsz,wght].ttf: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
 
@@ -338,3 +342,10 @@ SOFTWARE.
 
 Place search uses Natural Earth, Populated Places Simple 1:10m v5.1.2 (public domain).
 https://www.naturalearthdata.com/
+
+Milky Way brightness layer
+Deep Star Maps 2020, Ernie Wright, NASA/Goddard Space Flight Center
+Scientific Visualization Studio. Gaia DR2 data credit: ESA/Gaia/DPAC.
+https://svs.gsfc.nasa.gov/4851/
+The celestial Milky Way background was tone-mapped, resampled and tinted
+for this chart. The interactive stars use the separate D3 Celestial catalog.

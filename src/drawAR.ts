@@ -53,13 +53,29 @@ export function drawAR(
   blocked: Box[],
   showLabels: boolean,
   zoom: number,
-): Label[] {
+  map: boolean,
+) {
   const project = createProjector(attitude, fov, width, height);
   const labels: Label[] = [];
+  const titles: (Box & { name: string })[] = [];
   const focus = objects.find((p) => p.object.id === selected)?.object
     .constellation;
+  const figures: { name: string; x: number; y: number }[] = [];
+  const boxes: Box[] = [...blocked];
+  const occupied = (box: Box, pad = 0, obstacles = boxes) =>
+    obstacles.some(
+      (b) =>
+        box.x < b.x + b.w + pad &&
+        box.x + box.w + pad > b.x &&
+        box.y < b.y + b.h + pad &&
+        box.y + box.h + pad > b.y,
+    );
   ctx.save();
-  for (const { name, paths } of lines) {
+  for (const { name, paths, center } of lines) {
+    if (map && showLabels && center[2] >= 0) {
+      const p = project(center);
+      if (p.visible) figures.push({ name, x: p.x, y: p.y });
+    }
     ctx.beginPath();
     for (const path of paths) {
       let prev: ReturnType<typeof project> | undefined;
@@ -79,14 +95,15 @@ export function drawAR(
         prev = p;
       }
     }
-    ctx.strokeStyle = focus === name ? "#ffcf80a6" : "#97bdea55";
-    ctx.lineWidth = focus === name ? 1.35 : 0.9;
+    ctx.strokeStyle =
+      focus === name ? "#fed696cf" : map ? "#adceff72" : "#97bdea55";
+    ctx.lineWidth = focus === name ? 1.45 : 1;
     ctx.stroke();
   }
   // The horizon is a straight line in a rectilinear projection.
-  ctx.strokeStyle = "#a3e6db80";
+  ctx.strokeStyle = map ? "#f6ccad91" : "#a3e6db80";
   ctx.lineWidth = 1;
-  ctx.setLineDash([4, 6]);
+  if (!map) ctx.setLineDash([4, 6]);
   ctx.beginPath();
   const up = attitude.up[2],
     right = attitude.right[2],
@@ -104,20 +121,33 @@ export function drawAR(
   ctx.textAlign = "center";
   for (const [az, label] of [
     [0, "N"],
+    [45, "NE"],
     [90, "E"],
+    [135, "SE"],
     [180, "S"],
+    [225, "SW"],
     [270, "W"],
+    [315, "NW"],
   ] as const) {
     const p = project(skyVector(0, az));
-    if (!p.visible) continue;
+    if (!p.visible || (!map && az % 90)) continue;
+    const box = { x: p.x - 14, y: p.y + 3, w: 28, h: 21 };
+    if (
+      occupied(box) ||
+      box.y + box.h > height ||
+      box.x < 0 ||
+      box.x + box.w > width
+    )
+      continue;
+    boxes.push(box);
     ctx.strokeStyle = "#030b1b";
     ctx.lineWidth = 4;
     ctx.strokeText(label, p.x, p.y + 19);
-    ctx.fillStyle = "#acf0d9";
+    ctx.fillStyle = map ? "#ffdfb9" : "#acf0d9";
     ctx.fillText(label, p.x, p.y + 19);
   }
-  const boxes: Box[] = [...blocked];
   let selectedGap = 16;
+  let moonLabelGap = 0;
   // The input is magnitude sorted. Draw the faint background first.
   for (let i = objects.length - 1; i >= 0; i--) {
     const { object: o, x, y } = objects[i];
@@ -142,16 +172,20 @@ export function drawAR(
     const color =
       o.kind === "star"
         ? o.colorIndex !== undefined && o.colorIndex > 1
-          ? "#ffd4ab"
-          : "#e3efff"
+          ? "#ffcf9c"
+          : (o.colorIndex ?? 0.5) > 0.55
+            ? "#fff1d8"
+            : "#e1edff"
         : (bodyColors[o.id] ?? "#fff5df");
     if (o.kind !== "star" || o.magnitude < 2.4 || isSelected) {
-      const halo = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
-      halo.addColorStop(0, color + "88");
-      halo.addColorStop(0.25, color + "33");
-      halo.addColorStop(1, color + "00");
+      const radius = r * (map && o.kind === "star" ? (isSelected ? 14 : 9) : 5);
+      const tint = map && color === "#e1edff" ? "#92bcff" : color;
+      const halo = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      halo.addColorStop(0, tint + "ca");
+      halo.addColorStop(0.24, tint + "3a");
+      halo.addColorStop(1, tint + "00");
       ctx.fillStyle = halo;
-      ctx.fillRect(x - r * 5, y - r * 5, r * 10, r * 10);
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
     }
     ctx.globalAlpha =
       o.kind === "star" && !isSelected
@@ -166,6 +200,7 @@ export function drawAR(
     ctx.fill();
     ctx.globalAlpha = 1;
     if (o.kind === "moon") {
+      moonLabelGap = r + 8;
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(lunarLimbAngle(o, sun, attitude));
@@ -201,7 +236,8 @@ export function drawAR(
       ctx.stroke();
     }
     if (isSelected) {
-      selectedGap = r + 11;
+      const ring = r + (map ? 12 : 7);
+      selectedGap = ring + 4;
       boxes.push({
         x: x - selectedGap,
         y: y - selectedGap,
@@ -211,8 +247,20 @@ export function drawAR(
       ctx.strokeStyle = "#ffdc95";
       ctx.lineWidth = 1.7;
       ctx.beginPath();
-      ctx.arc(x, y, r + 7, 0, Math.PI * 2);
+      if (map) {
+        for (let i = 0; i < 4; i++) {
+          const angle = (i * Math.PI) / 2;
+          ctx.moveTo(
+            x + ring * Math.cos(angle + 0.16),
+            y + ring * Math.sin(angle + 0.16),
+          );
+          ctx.arc(x, y, ring, angle + 0.16, angle + Math.PI / 2 - 0.16);
+        }
+      } else ctx.arc(x, y, ring, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (map && (o.kind !== "star" || o.magnitude <= 3)) {
+      const pad = r + 3;
+      boxes.push({ x: x - pad, y: y - pad, w: pad * 2, h: pad * 2 });
     }
   }
   // Reserve the actual rendered label bounds for hit testing. A label can be
@@ -221,17 +269,28 @@ export function drawAR(
   const priority = target
     ? [target, ...objects.filter((p) => p !== target)]
     : objects;
+  // At wide angles keep the brightest names and leave space for the figures.
+  const cutoff = (map && width < 600 ? 2 : 2.7) + Math.log2(zoom) * 0.7;
   for (const { object: o, x, y } of priority) {
     const isSelected = o.id === selected;
     if (
       !isSelected &&
-      (!showLabels ||
-        (o.kind === "star" && o.magnitude > 2.7 + Math.log2(zoom) * 0.7))
+      (!showLabels || (o.kind === "star" && o.magnitude > cutoff))
     )
       continue;
-    const gap = isSelected ? selectedGap + 1 : o.kind === "moon" ? 21 : 10;
+    const gap = isSelected
+      ? selectedGap + 1
+      : o.kind === "moon"
+        ? moonLabelGap
+        : o.kind === "sun"
+          ? 17
+          : 10;
     ctx.font =
-      (isSelected ? "600 15px" : "500 13px") + " 'DM Sans', sans-serif";
+      (isSelected
+        ? "600 16px"
+        : map && width >= 760
+          ? "500 14px"
+          : "500 13px") + " 'DM Sans', sans-serif";
     const w = ctx.measureText(o.name).width + 8;
     for (const tx of [x + gap, x - gap - w]) {
       const box = { x: tx, y: y - 22, w, h: 22 };
@@ -239,13 +298,8 @@ export function drawAR(
         tx < 4 ||
         tx + w > width - 4 ||
         box.y < 3 ||
-        boxes.some(
-          (b) =>
-            box.x < b.x + b.w &&
-            box.x + w > b.x &&
-            box.y < b.y + b.h &&
-            box.y + box.h > b.y,
-        )
+        box.y + box.h > height ||
+        occupied(box, 0, isSelected ? blocked : boxes)
       )
         continue;
       boxes.push(box);
@@ -264,6 +318,49 @@ export function drawAR(
       break;
     }
   }
+  // Keep the separate hit areas in sync with the constellation titles.
+  // Give the selected figure first choice of the available space.
+  figures.sort((a, b) => Number(b.name === focus) - Number(a.name === focus));
+  ctx.textAlign = "center";
+  ctx.font =
+    width < 600
+      ? "500 10px 'DM Sans', sans-serif"
+      : "500 12px 'DM Sans', sans-serif";
+  ctx.letterSpacing = width < 600 ? "1.8px" : "3px";
+  for (const { name, x, y } of figures) {
+    const title = name.toUpperCase();
+    const w = ctx.measureText(title).width + 12;
+    for (const [dx, offset] of [
+      [0, -24],
+      [0, 24],
+      [0, -48],
+      [0, 48],
+      [-45, -32],
+      [45, 32],
+      [45, -32],
+      [-45, 32],
+    ]) {
+      const box = { x: x + dx - w / 2, y: y + offset - 15, w, h: 23 };
+      if (
+        box.x < 8 ||
+        box.x + w > width - 8 ||
+        box.y < 8 ||
+        box.y + box.h > height - 8 ||
+        occupied(box, name === focus ? 2 : 6) ||
+        (Math.abs(x + dx - width / 2) < w / 2 + 20 &&
+          Math.abs(y + offset - height / 2) < 32)
+      )
+        continue;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#070e21a8";
+      ctx.strokeText(title, x + dx, y + offset);
+      ctx.fillStyle = focus === name ? "#ffdb98" : "#a2c3ef";
+      ctx.fillText(title, x + dx, y + offset);
+      titles.push({ ...box, name });
+      boxes.push(box);
+      break;
+    }
+  }
   ctx.restore();
-  return labels;
+  return { labels, titles };
 }

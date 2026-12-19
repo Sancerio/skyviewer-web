@@ -9,11 +9,13 @@ type Filter = (typeof filters)[number];
 export default function SkySearch({
   objects,
   onPick,
+  initialQuery,
 }: {
   objects: SkyObject[];
+  initialQuery: string;
   onPick: (id: string) => void;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [above, setAbove] = useState(false);
   const [filter, setFilter] = useState<Filter>("All");
   const [limit, setLimit] = useState(40);

@@ -10,7 +10,7 @@ const files = [
   "icon-512.png",
   "THIRD_PARTY_NOTICES.txt",
   ...readdirSync("dist/assets")
-    .filter((name) => /\.(js|css|woff2?)$/.test(name))
+    .filter((name) => /\.(js|css|jpg|woff2?)$/.test(name))
     .sort()
     .map((name) => "assets/" + name),
 ];

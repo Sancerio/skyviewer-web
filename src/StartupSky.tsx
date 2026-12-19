@@ -1,5 +1,8 @@
 import { useEffect, useRef } from "react";
 import { getSky, getConstellationLines, project } from "./sky";
+import { celestialFrame, loadGalaxy, paintGalaxy } from "./galaxy";
+import { deviceAttitude } from "./orientation";
+import { focalLength } from "./navigation";
 import { adelaide } from "./places";
 
 export const exampleTime = "2026-12-13T22:00:00+10:30";
@@ -18,7 +21,14 @@ export default function StartupSky() {
     );
     const lines = getConstellationLines(date, adelaide);
     const rigel = stars.find((o) => o.id === "hip-24436")!;
-    const resize = new ResizeObserver(() => {
+    const backdrop = document.createElement("canvas");
+    const frame = celestialFrame(
+      date,
+      adelaide,
+      deviceAttitude(360 - rigel.azimuth, 90 + rigel.altitude, 0, 0),
+    );
+    let plate: ImageData | undefined;
+    function render(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
       if (!w || !h) return;
@@ -27,11 +37,11 @@ export default function StartupSky() {
       canvas.height = h * dpr;
       ctx.scale(dpr, dpr);
       const wide = w >= 820 && h >= 550;
-      const x0 = w * (wide ? 0.73 : 0.52),
-        y0 = h * (wide ? 0.32 : 0.14);
+      const x0 = w * (wide ? 0.72 : 0.56),
+        y0 = h * (wide ? 0.24 : 0.13);
       const scale = Math.min(
-        w * (wide ? 0.52 : 0.92),
-        h * (wide ? 0.85 : 0.46),
+        w * (wide ? 0.53 : 0.96),
+        h * (wide ? 0.75 : 0.43),
       );
       const position = (o: { altitude: number; azimuth: number }) => {
         const { x, y, inFront } = project(
@@ -45,18 +55,22 @@ export default function StartupSky() {
         );
         return { x: x + x0 - scale / 2, y: y + y0 - scale / 2, inFront };
       };
-      const horizon = h * (wide ? 0.84 : 0.43);
-      const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-      for (const [stop, color] of [
-        [0, "#030919"],
-        [0.43, "#0b2445"],
-        [0.76, "#26516c"],
-        [0.93, "#ac786d"],
-        [1, "#f8b478"],
-      ] as const)
-        sky.addColorStop(stop, color);
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
+      const horizon = h * (wide ? 0.73 : 0.38);
+      if (plate) {
+        paintGalaxy(
+          backdrop,
+          plate,
+          frame,
+          w,
+          horizon,
+          x0,
+          y0,
+          focalLength(scale, 45),
+        );
+        ctx.globalAlpha = 0.84;
+        ctx.drawImage(backdrop, 0, 0, w, horizon);
+        ctx.globalAlpha = 1;
+      }
       let seed = 47;
       const random = () =>
         (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
@@ -70,8 +84,8 @@ export default function StartupSky() {
       }
       for (const line of lines) {
         const featured = line.name === "Orion";
-        ctx.strokeStyle = featured ? "#a6eff1a3" : "#c9e7fe28";
-        ctx.lineWidth = featured ? 1.25 : 0.8;
+        ctx.strokeStyle = featured ? "#dee8ffd6" : "#c9e7fe23";
+        ctx.lineWidth = featured ? 1.15 : 0.8;
         for (const path of line.points) {
           ctx.beginPath();
           let start = true;
@@ -94,7 +108,7 @@ export default function StartupSky() {
         const size = Math.max(0.52, 2.6 - star.magnitude * 0.44);
         const warm = (star.colorIndex ?? 0) > 1;
         if (size > 1.1) {
-          const radius = size * (star === rigel ? 13 : 7);
+          const radius = size * (star === rigel ? 17 : 10);
           const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
           glow.addColorStop(0, warm ? "#ffbf7ddd" : "#a2d9ffdd");
           glow.addColorStop(0.3, warm ? "#ffb97938" : "#84c2ff42");
@@ -107,45 +121,39 @@ export default function StartupSky() {
         ctx.arc(x, y, size, 0, Math.PI * 2);
         ctx.fill();
         if (
-          wide &&
-          ["Rigel", "Betelgeuse", "Bellatrix", "Saiph"].includes(star.name)
+          (wide
+            ? ["Rigel", "Betelgeuse", "Bellatrix", "Saiph"]
+            : ["Rigel", "Betelgeuse"]
+          ).includes(star.name)
         ) {
-          ctx.font = "500 13px 'DM Sans', sans-serif";
+          ctx.font = wide
+            ? "500 14px 'DM Sans', sans-serif"
+            : "500 12px 'DM Sans', sans-serif";
           ctx.fillStyle = "#d2e7fc";
           ctx.fillText(star.name, x + 11, y - 7);
         }
       }
-      // Overlapping ridgelines with a warm rim of twilight.
-      for (const [layer, color] of [
-        "#6d5260",
-        "#40384f",
-        "#20263d",
-        "#10192b",
-        "#050e1c",
-      ].entries()) {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(0, h);
-        for (let x = 0; x <= w + 2; x += 2) {
-          const a = (x / w) * 9 + layer * 3.1;
-          const y =
-            horizon +
-            h *
-              (0.042 * layer -
-                0.07 +
-                0.04 * Math.sin(a) +
-                0.012 * Math.sin(2.6 * a) +
-                0.004 * Math.sin(7 * a) +
-                random() * 0.002);
-          ctx.lineTo(x, y);
-        }
-        ctx.lineTo(w, h);
-        ctx.closePath();
-        ctx.fill();
+      if (wide) {
+        ctx.fillStyle = "#dce6ff";
+        ctx.font = "500 11px 'DM Sans', sans-serif";
+        ctx.letterSpacing = "4px";
+        ctx.fillText("ORION", x0 + scale * 0.045, y0 + scale * 0.26);
       }
-    });
+    }
+    let mounted = true;
+    const resize = new ResizeObserver(() => render(canvas, ctx));
     resize.observe(canvas);
-    return () => resize.disconnect();
+    loadGalaxy()
+      .then((data) => {
+        if (!mounted) return;
+        plate = data;
+        render(canvas, ctx);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+      resize.disconnect();
+    };
   }, []);
   return <canvas ref={ref} className="startup-sky" aria-hidden="true" />;
 }

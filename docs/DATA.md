@@ -97,3 +97,11 @@ to NASA. These external references open only when selected by the user.
 City search uses [Natural Earth populated places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) at 1:10m, [public domain](https://www.naturalearthdata.com/about/terms-of-use/). The offline cache downloads the city list with the app. The picker reads it on first use. Search terms stay on the device. City points are approximate, and the list is selective.
 
 To rebuild, download [v5.1.2 GeoJSON](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_populated_places_simple.geojson) and run `node scripts/compact-places.mjs path/to/ne_10m_populated_places_simple.geojson`. The script verifies the input hash, orders places by population and keeps the name, region, country and coordinates rounded to three decimals. The original preset cities retain their observing coordinates.
+
+## Milky Way layer
+
+The map uses the faint background from [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/), visualized by Ernie Wright at NASA’s Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2 credit goes to ESA/Gaia/DPAC. The source excludes the bright Hipparcos and Tycho foreground. The tinted brightness field provides context. Only the separately projected catalog and solar system markers can be identified individually.
+
+To regenerate the local texture, download the [celestial 4K EXR](https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004800/a004851/milkyway_2020_4k.exr) and run `node scripts/compact-milkyway.mjs /path/to/milkyway_2020_4k.exr` with FFmpeg installed. The script verifies the input hash, applies a logarithmic tone curve and encodes a 2560 × 1280 grayscale JPEG. The source plate has 0h right ascension at its center, increasing leftward. For each frame, the app converts the viewing axes from local horizontal coordinates to J2000 and samples the plate along the same sight lines as the star chart. The color and horizon glow are illustrative. They do not model weather, local light pollution or sky brightness.
+
+The welcome screen combines the Adelaide example with a decorative mountain landscape. The map uses a geometric horizon. The camera view uses neither synthetic background.
