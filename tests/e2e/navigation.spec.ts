@@ -598,6 +598,28 @@ test("Orion demo needs no location, camera or motion request", async ({
   expect(await mock(page, "order")).toEqual([]);
 });
 
+test("a touch on Orion opens its list without choosing the star under the tap", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page);
+  await button(page, "Try Orion demo").tap();
+  await expect(page.locator(".ar-target strong")).toHaveText("Rigel");
+  await page.evaluate(() => document.fonts.ready);
+  // In the fixed example this is the Orion title. The results sheet puts
+  // Betelgeuse at the same location when it opens.
+  await page.touchscreen.tap(120, 535);
+  await expect(page.getByLabel("Search sky objects")).toHaveValue("Orion");
+  const star = page
+    .locator(".ar-results button")
+    .filter({ hasText: "Betelgeuse" });
+  await expect(star).toBeVisible();
+  await star.tap();
+  await expect(page.locator(".ar-target strong")).toHaveText("Betelgeuse");
+  await expect(page.getByLabel("Search sky objects")).toHaveCount(0);
+  expect(await mock(page, "order")).toEqual([]);
+});
+
 test("step through a preview, hide the galaxy and switch to an unobscured camera", async ({
   page,
 }) => {
